@@ -161,10 +161,10 @@ tr:hover td{background:#f4fbf6}
         <button id="tabAdmin" onclick="setLoginMode('admin')">🛡️ Admin Login</button>
       </div>
       <label>Phone Number</label>
-      <input id="loginPhone" class="input" inputmode="tel" placeholder="e.g. 9062340275" autocomplete="username">
+      <input id="loginPhone" class="input" inputmode="tel" maxlength="13" placeholder="e.g. 9062340275" autocomplete="username">
       <div style="height:12px"></div>
       <label>Date of Birth (DDMMYYYY)</label>
-      <input id="loginDob" class="input" inputmode="numeric" placeholder="e.g. 01012015" autocomplete="current-password">
+      <input id="loginDob" class="input" inputmode="numeric" maxlength="10" placeholder="e.g. 01012015" autocomplete="current-password">
       <div style="height:16px"></div>
       <button class="btn gold" style="width:100%;font-size:17px" onclick="doLogin()">Login →</button>
       <div id="loginMsg" style="margin-top:12px"></div>
@@ -232,6 +232,11 @@ const FIREBASE_CONFIG = {
 };
 const LS_KEY = "madrasa_talimul_islam_v1";
 const SESSION_KEY = "madrasa_talimul_islam_session_v1";
+const BACKUP_KEY = "madrasa_talimul_islam_backups_v1";
+const AUTOSAVE_MS = 10*60*1000; /* auto-save every 10 minutes */
+let lastPushedUpdatedAt=0, lastKnownRemoteAt=0, knownRemoteCount=0;
+let lastSnapshotAt=0, snapshotTimer=null, fbAuthRetryTimer=null, fbAuthRetries=0;
+window.__autosaveText="Auto-save: চালু (প্রতি 10 মিনিট + change/hide-এ)";
 /* Firebase sync state */
 let fbAuth=null, fbDb=null, fbUser=null, fbReady=false, fbApplying=false;
 let fbPushTimer=null, fbPushPending=false, fbUnsubscribe=null;
@@ -249,8 +254,26 @@ function thisMonth(){ const d=new Date(); return d.getFullYear()+"-"+String(d.ge
 function money(n){ return "₹" + Number(n||0).toLocaleString("en-IN"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function normPhone(p){ return String(p||"").replace(/\D/g,"").slice(-10); }
-function normDob(d){ return String(d||"").replace(/\D/g,""); } // DDMMYYYY
+function normDob(d){
+  const raw=String(d||"").trim();
+  const iso=raw.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if(iso) return iso[3].padStart(2,"0")+iso[2].padStart(2,"0")+iso[1];
+  return raw.replace(/\D/g,"");
+} // DDMMYYYY (separators / ISO date also accepted)
 function dobDisplay(d){ d=normDob(d); return d.length===8 ? d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4) : d; }
+function validPhone(p){ p=normPhone(p); return /^[6-9]\d{9}$/.test(p); }
+function validDob(d){
+  d=normDob(d); if(d.length!==8) return false;
+  const day=+d.slice(0,2), mon=+d.slice(2,4), yr=+d.slice(4), now=new Date();
+  if(yr<1900 || yr>now.getFullYear() || mon<1 || mon>12 || day<1 || day>31) return false;
+  const dt=new Date(yr,mon-1,day);
+  return dt.getFullYear()===yr && dt.getMonth()===mon-1 && dt.getDate()===day && dt<=now;
+}
+function validISODate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))) return false;
+  const a=v.split("-").map(Number), dt=new Date(a[0],a[1]-1,a[2]);
+  return dt.getFullYear()===a[0] && dt.getMonth()===a[1]-1 && dt.getDate()===a[2];
+}
 function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[1])-1]||"")+" "+p[0]; }
 
 function emptyDB(){
@@ -261,9 +284,15 @@ function emptyDB(){
   };
 }
 function normalizeDB(d){
-  if(!d || typeof d!=="object" || !d.settings) d=emptyDB();
+  if(!d || typeof d!=="object" || !d.settings || typeof d.settings!=="object") d=emptyDB();
+  const def=emptyDB();
+  d.settings=Object.assign({},def.settings,d.settings);
+  if(!validPhone(d.settings.adminPhone)) d.settings.adminPhone=def.settings.adminPhone;
+  if(!validDob(d.settings.adminDob)) d.settings.adminDob=def.settings.adminDob;
   if(!Array.isArray(d.students)) d.students=[];
   if(!Array.isArray(d.payments)) d.payments=[];
+  d.students=d.students.filter(x=>x&&typeof x==="object"&&x.id&&x.name);
+  d.payments=d.payments.filter(x=>x&&typeof x==="object"&&x.id&&x.studentId);
   if(!d.reminders || typeof d.reminders!=="object") d.reminders={};
   if(!d.master) d.master=emptyDB().master;
   ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
@@ -274,9 +303,66 @@ function normalizeDB(d){
   }catch(e){ d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2); }
   return d;
 }
+function readBackups(){
+  try{ const a=JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]");
+    return Array.isArray(a)?a.filter(x=>x&&x.db):[]; }catch(e){ return []; }
+}
+function latestBackupDB(){
+  const a=readBackups();
+  for(let i=a.length-1;i>=0;i--){
+    try{ const d=typeof a[i].db==="string"?JSON.parse(a[i].db):a[i].db;
+      if(d&&d.settings) return normalizeDB(d); }catch(e){}
+  }
+  return null;
+}
+function setAutosaveText(t){
+  window.__autosaveText=t;
+  const el=document.getElementById("autosaveStatus");
+  if(el) el.textContent=t;
+}
+function snapshotBackup(reason,force){
+  const now=Date.now();
+  if(!force && now-lastSnapshotAt<30000) return false; /* throttle change snapshots */
+  lastSnapshotAt=now;
+  let list=readBackups();
+  const entry={savedAt:new Date(now).toISOString(),reason:reason||"auto",db:JSON.stringify(DB)};
+  /* skip identical consecutive snapshot */
+  if(list.length && list[list.length-1].db===entry.db) return true;
+  list.push(entry); list=list.slice(-3); /* keep last 3 */
+  while(list.length){
+    try{ localStorage.setItem(BACKUP_KEY,JSON.stringify(list));
+      setAutosaveText("Auto-save ✓ "+new Date(now).toLocaleTimeString()+" • local backup snapshot ("+list.length+") safe");
+      return true;
+    }catch(e){ list.shift(); } /* quota: drop oldest, retry */
+  }
+  setAutosaveText("Auto-save: local backup জায়গা পায়নি — main data phone + Firebase-এ safe রাখার চেষ্টা চলছে");
+  return false;
+}
+function scheduleSnapshot(reason){
+  clearTimeout(snapshotTimer);
+  snapshotTimer=setTimeout(function(){ snapshotBackup(reason||"change",false); },1500);
+}
+function writeLocalDB(){
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(DB)); return true; }
+  catch(e){
+    /* Quota: drop old snapshots and retry once — main data first. */
+    try{ localStorage.removeItem(BACKUP_KEY); localStorage.setItem(LS_KEY,JSON.stringify(DB)); return true; }
+    catch(e2){ setAutosaveText("⚠️ Phone storage full — data Firebase-এ save করার চেষ্টা চলছে"); return false; }
+  }
+}
 let DB;
-try{ DB = normalizeDB(JSON.parse(localStorage.getItem(LS_KEY))); }
-catch(e){ DB = emptyDB(); }
+(function(){
+  let raw=null, parsed=null;
+  try{ raw=localStorage.getItem(LS_KEY); }catch(e){}
+  if(raw){ try{ parsed=JSON.parse(raw); }catch(e){ parsed=null; } }
+  if(parsed && parsed.settings) DB=normalizeDB(parsed);
+  else{
+    /* Main copy missing/corrupt: recover from latest local backup snapshot. */
+    DB=latestBackupDB()||emptyDB();
+    if(DB.students.length||DB.payments.length)
+      setAutosaveText("Auto-save: backup snapshot থেকে data recover হয়েছে ✓");
+  }
+})();
 (function(){ const ids=DB.students.filter(x=>x.sample).map(x=>x.id);
   if(ids.length||DB.payments.some(x=>x.sample)){
     DB.students=DB.students.filter(x=>!x.sample);
@@ -286,8 +372,40 @@ catch(e){ DB = emptyDB(); }
 function save(opts){
   opts=opts||{};
   if(!fbApplying && opts.touch!==false) DB._updatedAt=Date.now();
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+  writeLocalDB();
+  if(!fbApplying && opts.snapshot!==false) scheduleSnapshot("change");
   if(!fbApplying && opts.push!==false) scheduleFirebasePush();
+}
+/* Full flush: local + backup snapshot + Firebase push (if changed). */
+function flushSave(reason){
+  writeLocalDB();
+  snapshotBackup(reason||"autosave",true);
+  if(fbPushPending || Number(DB._updatedAt||0)>lastPushedUpdatedAt){
+    clearTimeout(fbPushTimer);
+    pushToFirebase();
+  }
+}
+function startAutosave(){
+  setInterval(function(){ flushSave("10-minute autosave"); },AUTOSAVE_MS);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden") flushSave("hide");
+  });
+  window.addEventListener("pagehide",function(){ flushSave("pagehide"); });
+  window.addEventListener("beforeunload",function(){ writeLocalDB(); snapshotBackup("close",true); });
+  window.addEventListener("online",function(){ flushSave("online"); });
+}
+function restoreLocalBackup(){
+  const d=latestBackupDB();
+  if(!d){ alert("Local backup snapshot পাওয়া যায়নি।"); return; }
+  if(!confirm("Latest local backup snapshot restore করবেন? বর্তমান data-র snapshot আগে নেওয়া হবে।")) return;
+  snapshotBackup("before-restore",true);
+  DB=d; DB._updatedAt=Date.now();
+  writeLocalDB(); snapshotBackup("restored",true);
+  fbPushPending=true; pushToFirebase();
+  if(session && ((session.role==="admin"&&normPhone(session.phone)!==normPhone(DB.settings.adminPhone))||
+                 (session.role==="student"&&!studentById(session.id)))) logout();
+  else render();
+  alert("Local backup restored ✓");
 }
 function openSideMenu(){document.getElementById("sideMenu").classList.add("open");document.getElementById("sideOverlay").classList.add("show");}
 function closeSideMenu(){var m=document.getElementById("sideMenu");if(m)m.classList.remove("open");var o=document.getElementById("sideOverlay");if(o)o.classList.remove("show");}
@@ -315,7 +433,13 @@ function scheduleFirebasePush(){
   fbPushTimer=setTimeout(pushToFirebase, 800);
 }
 function pushToFirebase(){
-  if(!fbReady || !fbDb || fbApplying) return Promise.resolve(false);
+  if(!fbReady || !fbDb || fbApplying){ fbPushPending=true; return Promise.resolve(false); }
+  /* Never overwrite a non-empty cloud copy with an empty local DB. */
+  if(!DB.students.length && !DB.payments.length && knownRemoteCount>0){
+    fbPushPending=false;
+    setFbStatus("Firebase: খালি data দিয়ে cloud overwrite আটকানো হয়েছে — data safe ✓");
+    return Promise.resolve(false);
+  }
   fbPushPending=false;
   const payload={
     app:"madrasa-talimul-islam",
@@ -325,7 +449,7 @@ function pushToFirebase(){
     savedAt:new Date().toISOString()
   };
   return fbDb.collection("appdata").doc("main").set(payload)
-    .then(function(){ setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString()); return true; })
+    .then(function(){ lastPushedUpdatedAt=Number(DB._updatedAt||0); lastKnownRemoteAt=Math.max(lastKnownRemoteAt,lastPushedUpdatedAt); knownRemoteCount=DB.students.length+DB.payments.length; setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString()); return true; })
     .catch(function(err){
       fbPushPending=true;
       setFbStatus("Firebase: sync pending (offline / permission) — data safe on this phone");
@@ -337,7 +461,7 @@ function applyRemoteDB(remote){
   fbApplying=true;
   try{
     DB=normalizeDB(remote);
-    try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+    writeLocalDB(); scheduleSnapshot("remote");
   }finally{ fbApplying=false; }
   /* Re-validate / refresh whatever is on screen with the new data. */
   if(session){
@@ -367,6 +491,25 @@ function handleRemoteSnapshot(snap){
   }
   remote=normalizeDB(remote);
   const remoteAt=Number(data.updatedAt||remote._updatedAt||0);
+  knownRemoteCount=remote.students.length+remote.payments.length;
+  /* Both sides changed since last sync: union-merge so nothing is lost. */
+  if(fbPushPending && remoteAt>lastKnownRemoteAt && DB.students.length+DB.payments.length>0 && knownRemoteCount>0){
+    const byId=function(a,b){ const m={}; a.forEach(x=>m[x.id]=x); b.forEach(x=>m[x.id]=x); return Object.values(m); };
+    const merged=normalizeDB(remote);
+    merged.students=byId(remote.students,DB.students);
+    merged.payments=byId(remote.payments,DB.payments);
+    merged.reminders=Object.assign({},remote.reminders,DB.reminders);
+    ["courses","subjects","years","classes"].forEach(function(k){
+      merged.master[k]=Array.from(new Set([].concat(remote.master[k]||[],DB.master[k]||[]))); });
+    if(Number(DB._updatedAt||0)>=remoteAt) merged.settings=DB.settings;
+    merged._updatedAt=Math.max(Date.now(),remoteAt+1);
+    lastKnownRemoteAt=remoteAt;
+    applyRemoteDB(merged);
+    fbPushPending=true; pushToFirebase();
+    setFbStatus("Firebase: দুই phone-এর data merge করে synced ✓");
+    return;
+  }
+  lastKnownRemoteAt=Math.max(lastKnownRemoteAt,remoteAt);
   const localAt=Number(DB._updatedAt||0);
   const remoteCount=remote.students.length+remote.payments.length;
   const localCount=DB.students.length+DB.payments.length;
@@ -376,6 +519,7 @@ function handleRemoteSnapshot(snap){
   }else if(localAt>remoteAt || (localAt===remoteAt && localCount>remoteCount)){
     pushToFirebase();
   }else{
+    lastPushedUpdatedAt=Math.max(lastPushedUpdatedAt,remoteAt);
     setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString());
   }
 }
@@ -391,9 +535,14 @@ function initFirebaseSync(){
     try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
     fbAuth.onAuthStateChanged(function(user){
       if(!user){
-        fbAuth.signInAnonymously().catch(function(err){
-          setFbStatus("Firebase: anonymous login হয়নি — data এই phone-এ safe আছে");
+        fbAuth.signInAnonymously().then(function(){ fbAuthRetries=0; }).catch(function(err){
+          setFbStatus("Firebase: anonymous login হয়নি — data এই phone-এ safe আছে, আবার চেষ্টা হবে");
           if(window.console) console.warn("Anonymous auth failed", err && err.code);
+          clearTimeout(fbAuthRetryTimer);
+          fbAuthRetries=Math.min(fbAuthRetries+1,6);
+          fbAuthRetryTimer=setTimeout(function(){
+            if(fbAuth && !fbAuth.currentUser) fbAuth.signInAnonymously().catch(function(){});
+          },Math.min(60000,5000*Math.pow(2,fbAuthRetries-1)));
         });
         return;
       }
@@ -420,12 +569,7 @@ function initFirebaseSync(){
     setFbStatus("Firebase: connect হয়নি — data এই phone-এ safe আছে");
     if(window.console) console.warn("Firebase init failed", err && err.code);
   }
-  window.addEventListener("online",function(){ if(fbPushPending) pushToFirebase(); });
-  document.addEventListener("visibilitychange",function(){
-    if(document.visibilityState==="hidden" && fbPushPending){
-      clearTimeout(fbPushTimer); pushToFirebase();
-    }
-  });
+  /* online/hide flush is handled globally by startAutosave(). */
 }
 
 /* ---------- calculations ---------- */
@@ -497,8 +641,13 @@ function doLogin(){
   const phone=normPhone(document.getElementById("loginPhone").value);
   const dob=normDob(document.getElementById("loginDob").value);
   const msg=document.getElementById("loginMsg");
-  if(phone.length!==10 || dob.length!==8){
-    msg.innerHTML='<div class="err">Phone 10 digit and DOB DDMMYYYY (8 digit) দিন।</div>'; return;
+  if(!validPhone(phone)){
+    msg.innerHTML='<div class="err">সঠিক 10-digit mobile number দিন (6/7/8/9 দিয়ে শুরু)।</div>';
+    document.getElementById("loginPhone").focus(); return;
+  }
+  if(!validDob(dob)){
+    msg.innerHTML='<div class="err">সঠিক Date of Birth দিন — DDMMYYYY, যেমন 01012015।</div>';
+    document.getElementById("loginDob").focus(); return;
   }
   if(loginMode==="admin"){
     if(phone===normPhone(DB.settings.adminPhone) && dob===normDob(DB.settings.adminDob)){
@@ -600,8 +749,8 @@ function studentFormHTML(){
   <div class="grid g3">
     <div><label>Student Name *</label><input id="f_name" class="input" value="${esc(s.name||"")}"></div>
     <div><label>Guardian Name</label><input id="f_guardian" class="input" value="${esc(s.guardian||"")}"></div>
-    <div><label>Phone (Student Login) *</label><input id="f_phone" class="input" inputmode="tel" value="${esc(s.phone||"")}"></div>
-    <div><label>Date of Birth DDMMYYYY (Login) *</label><input id="f_dob" class="input" inputmode="numeric" placeholder="15032016" value="${esc(s.dob||"")}"></div>
+    <div><label>Phone (Student Login) *</label><input id="f_phone" class="input" inputmode="tel" maxlength="13" value="${esc(s.phone||"")}"></div>
+    <div><label>Date of Birth DDMMYYYY (Login) *</label><input id="f_dob" class="input" inputmode="numeric" maxlength="10" placeholder="15032016" value="${esc(s.dob||"")}"></div>
     <div><label>Course</label><div class="addRow"><select id="f_course" class="input">${masterOptions("courses",s.course)}</select><button type="button" class="btn small gold" onclick="addMaster('courses')">＋</button></div></div>
     <div><label>Subject</label><div class="addRow"><select id="f_subject" class="input">${masterOptions("subjects",s.subject)}</select><button type="button" class="btn small gold" onclick="addMaster('subjects')">＋</button></div></div>
     <div><label>Class</label><div class="addRow"><select id="f_cls" class="input">${masterOptions("classes",s.cls)}</select><button type="button" class="btn small gold" onclick="addMaster('classes')">＋</button></div></div>
@@ -653,18 +802,25 @@ function saveStudent(){
     course:get("f_course"),subject:get("f_subject"),cls:get("f_cls"),year:get("f_year"),admissionDate:get("f_admissionDate"),
     monthlyFee:Number(get("f_monthlyFee")||0),admissionFee:Number(get("f_admissionFee")||0),address:get("f_address")};
   const msg=document.getElementById("formMsg");
-  if(!data.name || data.phone.length!==10 || data.dob.length!==8){
-    msg.innerHTML='<div class="err">Name, 10-digit phone এবং DOB DDMMYYYY (8 digit) লাগবে।</div>'; return;
-  }
+  const bad=function(t,id){ msg.innerHTML='<div class="err">'+t+'</div>'; const el=document.getElementById(id); if(el) el.focus(); };
+  if(data.name.length<2){ bad("Student name ঠিক করে দিন।","f_name"); return; }
+  if(!validPhone(data.phone)){ bad("সঠিক 10-digit mobile number দিন (6/7/8/9 দিয়ে শুরু) — এটাই student login।","f_phone"); return; }
+  if(!validDob(data.dob)){ bad("সঠিক Date of Birth দিন — DDMMYYYY, যেমন 15032016। Future/invalid date হবে না।","f_dob"); return; }
+  if(!validISODate(data.admissionDate)){ bad("Admission date ঠিক করে দিন।","f_admissionDate"); return; }
+  if(!isFinite(data.monthlyFee)||data.monthlyFee<0){ bad("Monthly fee সঠিক amount দিন।","f_monthlyFee"); return; }
+  if(!isFinite(data.admissionFee)||data.admissionFee<0){ bad("Admission fee সঠিক amount দিন।","f_admissionFee"); return; }
   const dup=DB.students.find(s=>normPhone(s.phone)===data.phone && normDob(s.dob)===data.dob && s.id!==editId);
   if(dup){ msg.innerHTML='<div class="err">এই phone+DOB দিয়ে আগেই student আছে: '+esc(dup.name)+'</div>'; return; }
   const file=document.getElementById("f_photo").files[0];
+  if(file && (!/^image\//.test(file.type) || file.size>3*1024*1024)){
+    msg.innerHTML='<div class="err">Photo image হতে হবে এবং 3MB-এর মধ্যে। ছোট photo দিন।</div>'; return;
+  }
   function finish(photo){
     if(editId){ const s=studentById(editId); Object.assign(s,data); if(photo) s.photo=photo; }
     else{ data.id=uid(); data.photo=photo||""; DB.students.push(data); }
     editId=null; save(); render();
   }
-  if(file){ const r=new FileReader(); r.onload=()=>finish(r.result); r.onerror=()=>finish(""); r.readAsDataURL(file); }
+  if(file){ const r=new FileReader(); r.onload=()=>finish(r.result); r.onerror=()=>{ msg.innerHTML='<div class="err">Photo পড়া যায়নি — আবার select করুন।</div>'; }; r.readAsDataURL(file); }
   else finish("");
 }
 
@@ -864,6 +1020,11 @@ function viewSettings(){
   </section>
   <section class="card"><h3>💾 Backup</h3>
     <p class="muted">সব data JSON file হিসেবে download / restore করুন।</p>
+    <p class="muted" id="autosaveStatus">${esc(window.__autosaveText||"")}</p>
+    <button class="btn gold" onclick="flushSave('manual');alert('Saved ✓ local + backup snapshot + Firebase')">💾 এখনই Save করুন</button>
+    <div style="height:10px"></div>
+    <button class="btn ghost" onclick="restoreLocalBackup()">↩ Local Backup Snapshot Restore</button>
+    <div style="height:12px"></div>
     <button class="btn" onclick="exportBackup()">⬇ Export Backup</button>
     <div style="height:12px"></div>
     <label>Import Backup JSON</label><input id="importFile" type="file" accept=".json,application/json" class="input">
@@ -874,7 +1035,8 @@ function saveSettings(){
   const phone=normPhone(document.getElementById("s_adminPhone").value);
   const dob=normDob(document.getElementById("s_adminDob").value);
   const msg=document.getElementById("setMsg");
-  if(phone.length!==10||dob.length!==8){ msg.innerHTML='<div class="err">Admin phone 10 digit, DOB 8 digit লাগবে।</div>'; return; }
+  if(!validPhone(phone)){ msg.innerHTML='<div class="err">সঠিক 10-digit admin mobile number দিন।</div>'; return; }
+  if(!validDob(dob)){ msg.innerHTML='<div class="err">সঠিক admin Date of Birth দিন — DDMMYYYY।</div>'; return; }
   DB.settings.name=document.getElementById("s_name").value.trim()||DB.settings.name;
   DB.settings.phone=document.getElementById("s_phone").value.trim();
   DB.settings.address=document.getElementById("s_address").value.trim();
@@ -906,7 +1068,8 @@ function importBackup(){
     try{ const data=JSON.parse(r.result);
       if(!data.settings||!Array.isArray(data.students)||!Array.isArray(data.payments)) throw new Error("bad");
       if(!confirm("Import করলে বর্তমান data replace হবে। Continue?")) return;
-      DB=normalizeDB(data); save();
+      snapshotBackup("before-import",true);
+      DB=normalizeDB(data); save(); snapshotBackup("imported",true);
       if(session && ((session.role==="admin" && normPhone(session.phone)!==normPhone(DB.settings.adminPhone)) ||
                      (session.role==="student" && !studentById(session.id)))){ logout(); }
       else render();
@@ -915,7 +1078,13 @@ function importBackup(){
   };
   r.readAsText(f);
 }
-save({touch:false,push:false});
+save({touch:false,push:false,snapshot:false});
+snapshotBackup("open",false);
+startAutosave();
+["loginPhone","loginDob"].forEach(function(id){
+  const el=document.getElementById(id);
+  if(el) el.addEventListener("keydown",function(e){ if(e.key==="Enter") doLogin(); });
+});
 restoreSession();
 initFirebaseSync();
 </script>
