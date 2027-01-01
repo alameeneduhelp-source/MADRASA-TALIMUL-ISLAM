@@ -210,21 +210,32 @@ tr:hover td{background:#f4fbf6}
 
 <div id="printArea"></div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 /* ============================================================
    MADRASA TALIMUL ISLAM WELFARE TRUST
-   Single-file app. Data: localStorage now, Firebase-ready.
-   To connect Firebase later: paste your Firebase web config in
-   Settings > Firebase, then load Firebase SDK and sync DB object
-   to Firestore document. No data leaves this device until then.
+   Single-file app. Data: localStorage mirror + Firebase Firestore
+   sync (anonymous auth, document appdata/main). Works offline from
+   localStorage; every save pushes to Firestore when online, and
+   remote changes from other phones are applied live.
    ============================================================ */
-const FIREBASE_CONFIG_PLACEHOLDER = {
-  apiKey: "", authDomain: "", projectId: "", storageBucket: "",
-  messagingSenderId: "", appId: ""
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA2vGQAWy44Ti2zXE8zgACYOqCWrTnF-A4",
+  authDomain: "madrasa-talimul-islam.firebaseapp.com",
+  projectId: "madrasa-talimul-islam",
+  storageBucket: "madrasa-talimul-islam.firebasestorage.app",
+  messagingSenderId: "419751486623",
+  appId: "1:419751486623:web:cafac2bea3b190cb26aeaa"
 };
 const LS_KEY = "madrasa_talimul_islam_v1";
 const SESSION_KEY = "madrasa_talimul_islam_session_v1";
+/* Firebase sync state */
+let fbAuth=null, fbDb=null, fbUser=null, fbReady=false, fbApplying=false;
+let fbPushTimer=null, fbPushPending=false, fbUnsubscribe=null;
+window.__fbStatusText="Firebase: connecting…";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 let loginMode = "student";
 let session = null;      // {role:'admin'} or {role:'student', id}
@@ -244,33 +255,178 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 
 function emptyDB(){
   return {
-    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG_PLACEHOLDER,null,2)},
+    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2)},
     students:[], payments:[], reminders:{},
     master:{courses:["Nazera","Hifz","Alim","Fazil","General"],subjects:["Qur'an","Arabic","Urdu","Bengali","English","Mathematics","Science"],years:[String(new Date().getFullYear())],classes:["Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]}
   };
 }
+function normalizeDB(d){
+  if(!d || typeof d!=="object" || !d.settings) d=emptyDB();
+  if(!Array.isArray(d.students)) d.students=[];
+  if(!Array.isArray(d.payments)) d.payments=[];
+  if(!d.reminders || typeof d.reminders!=="object") d.reminders={};
+  if(!d.master) d.master=emptyDB().master;
+  ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
+  if(typeof d._updatedAt!=="number") d._updatedAt=0;
+  /* Migrate old placeholder / missing config to the real project. */
+  try{ const cfg=JSON.parse(d.settings.firebaseConfig||"{}");
+    if(!cfg.projectId) d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2);
+  }catch(e){ d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2); }
+  return d;
+}
 let DB;
-try{ DB = JSON.parse(localStorage.getItem(LS_KEY)) || emptyDB(); }
+try{ DB = normalizeDB(JSON.parse(localStorage.getItem(LS_KEY))); }
 catch(e){ DB = emptyDB(); }
-if(!DB.settings) DB = emptyDB();
-if(!Array.isArray(DB.students)) DB.students=[];
-if(!Array.isArray(DB.payments)) DB.payments=[];
-if(!DB.reminders) DB.reminders={};
-if(!DB.master) DB.master=emptyDB().master;
-["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(DB.master[k])||!DB.master[k].length) DB.master[k]=emptyDB().master[k]; });
 (function(){ const ids=DB.students.filter(x=>x.sample).map(x=>x.id);
   if(ids.length||DB.payments.some(x=>x.sample)){
     DB.students=DB.students.filter(x=>!x.sample);
     DB.payments=DB.payments.filter(x=>!x.sample && !ids.includes(x.studentId));
     try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   } })();
-function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+function save(opts){
+  opts=opts||{};
+  if(!fbApplying && opts.touch!==false) DB._updatedAt=Date.now();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+  if(!fbApplying && opts.push!==false) scheduleFirebasePush();
+}
 function openSideMenu(){document.getElementById("sideMenu").classList.add("open");document.getElementById("sideOverlay").classList.add("show");}
 function closeSideMenu(){var m=document.getElementById("sideMenu");if(m)m.classList.remove("open");var o=document.getElementById("sideOverlay");if(o)o.classList.remove("show");}
 function masterOptions(key,sel){var list=DB.master[key].slice();if(sel&&!list.includes(sel))list.push(sel);return list.map(function(x){return '<option value="'+esc(x)+'" '+(x===sel?"selected":"")+'>'+esc(x)+'</option>';}).join("");}
 function addMaster(key,inputId){var el=inputId?document.getElementById(inputId):null;var v=el?el.value.trim():prompt("New "+key.slice(0,-1)+" name:");if(!v)return;v=v.trim();if(!DB.master[key].some(function(x){return x.toLowerCase()===v.toLowerCase();}))DB.master[key].push(v);save();var map={courses:"f_course",subjects:"f_subject",classes:"f_cls",years:"f_year"};var sel=document.getElementById(map[key]);if(sel&&!inputId){sel.innerHTML=masterOptions(key,v);sel.value=v;}else render();}
 function removeMaster(key,val){if(!confirm("Remove \""+val+"\" from list? Existing students will keep it."))return;DB.master[key]=DB.master[key].filter(function(x){return x!==val;});save();render();}
 function masterManager(key,label,icon){return '<div><label>'+icon+' '+label+'</label><div class="masterList">'+DB.master[key].map(function(x){return '<span class="chip">'+esc(x)+' <button title="Remove" onclick="removeMaster(\''+key+'\',\''+esc(x).replace(/'/g,"\\'")+'\')">×</button></span>';}).join("")+'</div><div class="addRow"><input id="new_'+key+'" class="input" placeholder="New '+label.toLowerCase()+'..."><button class="btn small gold" onclick="addMaster(\''+key+'\',\'new_'+key+'\')">＋ Add</button></div></div>';}
+
+
+/* ---------- Firebase sync (anonymous auth + Firestore appdata/main) ---------- */
+function setFbStatus(t){
+  window.__fbStatusText=t;
+  const el=document.getElementById("fbSyncStatus");
+  if(el) el.textContent=t;
+}
+function firebaseConfig(){
+  try{ const cfg=JSON.parse(DB.settings.firebaseConfig||"{}");
+    return cfg && cfg.projectId ? cfg : FIREBASE_CONFIG;
+  }catch(e){ return FIREBASE_CONFIG; }
+}
+function scheduleFirebasePush(){
+  fbPushPending=true;
+  if(!fbReady) return; /* pushed once auth + first snapshot settle */
+  clearTimeout(fbPushTimer);
+  fbPushTimer=setTimeout(pushToFirebase, 800);
+}
+function pushToFirebase(){
+  if(!fbReady || !fbDb || fbApplying) return Promise.resolve(false);
+  fbPushPending=false;
+  const payload={
+    app:"madrasa-talimul-islam",
+    db:JSON.stringify(DB),
+    updatedAt:Number(DB._updatedAt||0),
+    updatedBy:fbUser?fbUser.uid:"",
+    savedAt:new Date().toISOString()
+  };
+  return fbDb.collection("appdata").doc("main").set(payload)
+    .then(function(){ setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString()); return true; })
+    .catch(function(err){
+      fbPushPending=true;
+      setFbStatus("Firebase: sync pending (offline / permission) — data safe on this phone");
+      if(window.console) console.warn("Firestore push failed", err && err.code);
+      return false;
+    });
+}
+function applyRemoteDB(remote){
+  fbApplying=true;
+  try{
+    DB=normalizeDB(remote);
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+  }finally{ fbApplying=false; }
+  /* Re-validate / refresh whatever is on screen with the new data. */
+  if(session){
+    const ok = session.role==="admin"
+      ? normPhone(session.phone)===normPhone(DB.settings.adminPhone)
+      : !!studentById(session.id);
+    if(ok){ if(typeof render==="function") render(); }
+    else logout();
+  }else{
+    restoreSession();
+  }
+}
+function handleRemoteSnapshot(snap){
+  if(!snap.exists){
+    /* First phone ever: create the shared document from local data. */
+    if(!DB._updatedAt) DB._updatedAt=Date.now();
+    pushToFirebase();
+    return;
+  }
+  const data=snap.data()||{};
+  let remote=null;
+  try{ remote = typeof data.db==="string" ? JSON.parse(data.db) : data.db; }catch(e){ remote=null; }
+  if(!remote || typeof remote!=="object"){
+    setFbStatus("Firebase: connected ✓ (no shared data yet)");
+    if(DB.students.length||DB.payments.length) pushToFirebase();
+    return;
+  }
+  remote=normalizeDB(remote);
+  const remoteAt=Number(data.updatedAt||remote._updatedAt||0);
+  const localAt=Number(DB._updatedAt||0);
+  const remoteCount=remote.students.length+remote.payments.length;
+  const localCount=DB.students.length+DB.payments.length;
+  if(remoteAt>localAt || (remoteAt===localAt && remoteCount>localCount)){
+    applyRemoteDB(remote);
+    setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString());
+  }else if(localAt>remoteAt || (localAt===remoteAt && localCount>remoteCount)){
+    pushToFirebase();
+  }else{
+    setFbStatus("Firebase: synced ✓ "+new Date().toLocaleTimeString());
+  }
+}
+function initFirebaseSync(){
+  if(!window.firebase || !firebase.initializeApp){
+    setFbStatus("Firebase: SDK load হয়নি (offline?) — data এই phone-এ safe আছে");
+    return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig());
+    fbAuth=firebase.auth();
+    fbDb=firebase.firestore();
+    try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
+    fbAuth.onAuthStateChanged(function(user){
+      if(!user){
+        fbAuth.signInAnonymously().catch(function(err){
+          setFbStatus("Firebase: anonymous login হয়নি — data এই phone-এ safe আছে");
+          if(window.console) console.warn("Anonymous auth failed", err && err.code);
+        });
+        return;
+      }
+      fbUser=user;
+      if(fbUnsubscribe) return;
+      fbUnsubscribe=fbDb.collection("appdata").doc("main").onSnapshot(
+        function(snap){
+          const first=!fbReady;
+          fbReady=true;
+          handleRemoteSnapshot(snap);
+          if(first && fbPushPending && Number(DB._updatedAt||0)>0){
+            /* Local edits made before connect: newest-wins already
+               decided in handleRemoteSnapshot; nothing extra to force. */
+            fbPushPending=false;
+          }
+        },
+        function(err){
+          setFbStatus("Firebase: permission/connection সমস্যা — data এই phone-এ safe আছে");
+          if(window.console) console.warn("Firestore listen failed", err && err.code);
+        }
+      );
+    });
+  }catch(err){
+    setFbStatus("Firebase: connect হয়নি — data এই phone-এ safe আছে");
+    if(window.console) console.warn("Firebase init failed", err && err.code);
+  }
+  window.addEventListener("online",function(){ if(fbPushPending) pushToFirebase(); });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden" && fbPushPending){
+      clearTimeout(fbPushTimer); pushToFirebase();
+    }
+  });
+}
 
 /* ---------- calculations ---------- */
 function paidFor(studentId, month){
@@ -690,8 +846,8 @@ function viewSettings(){
     <div style="height:14px"></div><button class="btn gold" onclick="saveSettings()">Save Settings</button>
     <div id="setMsg" style="margin-top:10px"></div>
   </section>
-  <section class="card"><h3>🔥 Firebase (Ready)</h3>
-    <p class="muted">এখন data এই device-এর localStorage-এ থাকে। Firebase project বানিয়ে config এখানে বসালে পরে Firestore sync চালু করা যাবে — config ছাড়া কোনো data বাইরে যাবে না।</p>
+  <section class="card"><h3>🔥 Firebase Sync</h3>
+    <p class="muted">Project <b>madrasa-talimul-islam</b> connected — anonymous login + Firestore <b>appdata/main</b> sync চালু। Data এই phone-এও (localStorage) থাকে, offline-এও app চলবে; online হলেই সব phone-এ sync হবে।</p><p class="muted" id="fbSyncStatus">${esc(window.__fbStatusText||"")}</p>
     <label>Firebase Web Config (JSON)</label>
     <textarea id="s_firebase" class="input" rows="9">${esc(st.firebaseConfig||"")}</textarea>
     <div style="height:12px"></div><button class="btn" onclick="saveFirebase()">Save Firebase Config</button>
@@ -731,8 +887,8 @@ function saveFirebase(){
   const msg=document.getElementById("fbMsg");
   try{ const cfg=JSON.parse(txt); DB.settings.firebaseConfig=JSON.stringify(cfg,null,2); save();
     msg.innerHTML = cfg.projectId
-      ? '<div class="ok">Firebase config saved (project: '+esc(cfg.projectId)+'). Firestore sync চালু করতে SDK wiring লাগবে।</div>'
-      : '<div class="notice">Placeholder saved. আসল Firebase config বসালে sync চালু করা যাবে।</div>';
+      ? '<div class="ok">Firebase config saved (project: '+esc(cfg.projectId)+'). নতুন project হলে app reload করুন।</div>'
+      : '<div class="notice">Config-এ projectId নেই — madrasa-talimul-islam project-ই use হবে।</div>';
   }catch(e){ msg.innerHTML='<div class="err">JSON ঠিক নেই। Firebase console থেকে copy করা config বসান।</div>'; }
 }
 function exportBackup(){
@@ -750,7 +906,7 @@ function importBackup(){
     try{ const data=JSON.parse(r.result);
       if(!data.settings||!Array.isArray(data.students)||!Array.isArray(data.payments)) throw new Error("bad");
       if(!confirm("Import করলে বর্তমান data replace হবে। Continue?")) return;
-      DB=data; if(!DB.master)DB.master=emptyDB().master; save();
+      DB=normalizeDB(data); save();
       if(session && ((session.role==="admin" && normPhone(session.phone)!==normPhone(DB.settings.adminPhone)) ||
                      (session.role==="student" && !studentById(session.id)))){ logout(); }
       else render();
@@ -759,8 +915,9 @@ function importBackup(){
   };
   r.readAsText(f);
 }
-save();
+save({touch:false,push:false});
 restoreSession();
+initFirebaseSync();
 </script>
 <div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div>
 <button id="installBtn" type="button">📲 Phone-e Install করুন</button>
