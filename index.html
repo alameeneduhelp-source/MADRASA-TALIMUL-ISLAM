@@ -599,6 +599,92 @@ function restoreLocalBackup(){
   else render();
   alert("Local backup restored ✓");
 }
+
+/* ===== AUTO RECOVER (no manual backup needed) =====
+   On every app open, scan EVERY localStorage/sessionStorage key on
+   this phone, extract any DB-shaped copy (main, snapshots, old keys,
+   nested {db:"..."} wrappers), union-merge them all into DB and
+   push the merged union to Firebase. A student added on this phone
+   therefore comes back by itself and reaches the cloud. */
+function extractDBCandidates(value, out, depth){
+  if(depth>6 || value==null) return;
+  if(typeof value==="string"){
+    const t=value.trim();
+    if(t.length>20 && (t[0]==="{"||t[0]==="[")){
+      try{ extractDBCandidates(JSON.parse(t), out, depth+1); }catch(e){}
+    }
+    return;
+  }
+  if(Array.isArray(value)){ value.forEach(function(v){ extractDBCandidates(v,out,depth+1); }); return; }
+  if(typeof value==="object"){
+    if(Array.isArray(value.students) || Array.isArray(value.payments)){
+      const d=emptyDB();
+      d.students=Array.isArray(value.students)?value.students:[];
+      d.payments=Array.isArray(value.payments)?value.payments:[];
+      if(value.settings && typeof value.settings==="object") d.settings=value.settings;
+      if(value.tombstones) d.tombstones=value.tombstones;
+      if(value.master) d.master=value.master;
+      if(value.masterAdded) d.masterAdded=value.masterAdded;
+      if(value.reminders) d.reminders=value.reminders;
+      d._updatedAt=Number(value._updatedAt||0);
+      out.push(normalizeDB(d));
+    }
+    Object.keys(value).forEach(function(k){
+      if(k==="students"||k==="payments"||k==="settings") return;
+      extractDBCandidates(value[k], out, depth+1);
+    });
+  }
+}
+function scanPhoneForData(){
+  const candidates=[]; let keysScanned=0;
+  [window.localStorage, window.sessionStorage].forEach(function(store){
+    if(!store) return;
+    for(let i=0;i<store.length;i++){
+      const k=store.key(i); keysScanned++;
+      let raw=null; try{ raw=store.getItem(k); }catch(e){}
+      if(raw) extractDBCandidates(raw, candidates, 0);
+    }
+  });
+  return {candidates:candidates, keysScanned:keysScanned};
+}
+let autoRecoverDone=false;
+function autoRecoverFromPhone(reason){
+  try{
+    const beforeStudents=DB.students.length, beforeCount=recordCount(DB);
+    const scan=scanPhoneForData();
+    let merged=DB, found=0;
+    scan.candidates.forEach(function(d){
+      if(recordCount(d)>0){ found++; merged=mergeDB(merged,d); }
+    });
+    const gained=recordCount(merged)-beforeCount;
+    if(gained>0 || !sameDB(normalizeDB(DB),merged)){
+      DB=merged; DB._updatedAt=Date.now();
+      writeLocalDB(); snapshotBackup("auto-recover",true);
+      fbPushPending=true; pushToFirebase();
+      setAutosaveText("Auto-recover ✓ phone থেকে "+DB.students.length+" student ফিরেছে, Firebase-এ পাঠানো হচ্ছে");
+      if(session) render();
+    }else if(found>0){
+      /* data already present: still make sure cloud gets it */
+      fbPushPending=true; pushToFirebase();
+    }
+    autoRecoverDone=true;
+    return {keysScanned:scan.keysScanned, copiesFound:found,
+            studentsBefore:beforeStudents, studentsAfter:DB.students.length, gained:gained};
+  }catch(e){ return {error:String(e&&e.message||e)}; }
+}
+function recoverStudentNow(){
+  const r=autoRecoverFromPhone("manual");
+  if(r.error){ alert("Recover হয়নি: "+r.error); return; }
+  alert("🔍 Phone scan সম্পূর্ণ\n\n"+
+    "Check করা key: "+r.keysScanned+"\n"+
+    "Data copy পাওয়া গেছে: "+r.copiesFound+"\n"+
+    "Student আগে: "+r.studentsBefore+" → এখন: "+r.studentsAfter+"\n\n"+
+    (r.studentsAfter>0
+      ? "Student ফিরে এসেছে ✓ Firebase cloud-এও পাঠানো হচ্ছে — অন্য phone-এও দেখাবে।"
+      : "এই phone-এ কোনো student data পাওয়া যায়নি। যে phone-এ student add করা হয়েছিল, সেই phone-এ app খুললেই auto-recover হয়ে যাবে।"));
+  if(session) render();
+}
+
 function openSideMenu(){document.getElementById("sideMenu").classList.add("open");document.getElementById("sideOverlay").classList.add("show");}
 function closeSideMenu(){var m=document.getElementById("sideMenu");if(m)m.classList.remove("open");var o=document.getElementById("sideOverlay");if(o)o.classList.remove("show");}
 function masterOptions(key,sel){var list=DB.master[key].slice();if(sel&&!list.includes(sel))list.push(sel);return list.map(function(x){return '<option value="'+esc(x)+'" '+(x===sel?"selected":"")+'>'+esc(x)+'</option>';}).join("");}
@@ -939,6 +1025,11 @@ function viewDashboard(){
     <div class="card stat"><div class="muted">Monthly Income (${monthLabel(m)})</div><div class="big">${money(monthlyIncome(m))}</div></div>
     <div class="card stat"><div class="muted">Total Income (All Time)</div><div class="big">${money(totalIncome())}</div></div>
   </div>
+  <div style="height:16px"></div>
+  <section class="card" style="border:2px solid var(--gold)"><h3>🛟 Student Recover — হারানো student ফিরিয়ে আনুন</h3>
+    <p class="muted">App খুললেই <b>auto-recover</b> হয় — এই phone-এর সব local backup scan করে student ফিরিয়ে Firebase cloud-এ পাঠিয়ে দেয়, manual backup লাগে না। তবু student না দেখালে নিচের button চাপুন। <b>যে phone-এ student add করা হয়েছিল, সেই phone-এই app খুলতে হবে</b> (একই browser/app, data clear করবেন না)।</p>
+    <button class="btn gold" onclick="recoverStudentNow()">🛟 এখনই Student Recover করুন</button>
+  </section>
   <div style="height:16px"></div>
   <div class="grid g2">
     <section class="card"><h3>📊 Monthly Income — Last 6 Months</h3>
@@ -1510,6 +1601,8 @@ function viewSettings(){
     <p class="muted" id="autosaveStatus">${esc(window.__autosaveText||"")}</p>
     <button class="btn gold" onclick="flushSave('manual');alert('Saved ✓ local + backup snapshot + Firebase')">💾 এখনই Save করুন</button>
     <div style="height:10px"></div>
+    <button class="btn gold" onclick="recoverStudentNow()">🛟 Student Recover (Phone Scan + Cloud Push)</button>
+    <div style="height:10px"></div>
     <button class="btn ghost" onclick="restoreLocalBackup()">↩ Local Backup Snapshot Restore</button>
     <div style="height:12px"></div>
     <button class="btn" onclick="exportBackup()">⬇ Export Backup</button>
@@ -1572,8 +1665,10 @@ startAutosave();
   const el=document.getElementById(id);
   if(el) el.addEventListener("keydown",function(e){ if(e.key==="Enter") doLogin(); });
 });
+autoRecoverFromPhone("open");
 restoreSession();
 initFirebaseSync();
+setTimeout(function(){ autoRecoverFromPhone("open-delayed"); },4000);
 </script>
 <div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div>
 <button id="installBtn" type="button">📲 Phone-e Install করুন</button>
