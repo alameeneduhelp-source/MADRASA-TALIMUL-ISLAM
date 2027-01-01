@@ -45,6 +45,12 @@ label{font-size:13px;font-weight:700;color:var(--emerald);display:block;margin:0
 /* Landing */
 .wrap{max-width:1180px;margin:0 auto;padding:18px;position:relative;z-index:1}
 .topbar{display:flex;align-items:center;gap:14px;color:#fff;padding:8px 2px 16px}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.logo.hasLogo{padding:0;overflow:hidden;background:#fff}
+.instLogoPreview{width:130px;height:130px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);box-shadow:0 14px 30px rgba(0,0,0,.3);background:#fff}
+.idLogo{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid var(--idaccent,#d4af37);background:#fff;display:block;margin:0 auto 6px}
+.waBtn{background:linear-gradient(180deg,#25d366,#128c4a)!important;color:#fff!important;border:2px solid #b7f4cf!important;text-decoration:none;display:inline-block;font-weight:900}
+.reminderPreview{white-space:pre-wrap;background:linear-gradient(180deg,#e7ffdb,#dcf8c6);border:1px solid #9ad69a;border-radius:16px 16px 16px 4px;padding:14px 16px;line-height:1.75;color:#12312a;box-shadow:0 8px 20px rgba(0,0,0,.15);font-size:15px}
 .logo{width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 35% 30%,#f9e79f,#d4af37 55%,#9a7414);color:#063d2c;font-weight:900;font-size:12px;line-height:1.15;border:3px solid #fff3c4;box-shadow:0 14px 28px rgba(0,0,0,.4),inset 0 -8px 16px rgba(0,0,0,.22)}
 .topbar h1{margin:0;font-size:clamp(20px,4vw,38px);letter-spacing:.5px;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.5)}
 .topbar p{margin:3px 0 0;color:#d9f5e7}
@@ -181,9 +187,9 @@ tr:hover td{background:#f4fbf6}
 <div id="landing" class="wrap">
   <div class="topActions"><button class="topLoginBtn" type="button" onclick="document.querySelector('.loginCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){document.getElementById('loginPhone').focus()},400)">🔐 Login</button><button class="topInstallBtn" type="button" onclick="document.getElementById('installBtn').click()">📲 Phone-e Install করুন</button></div>
   <div class="topbar">
-    <div class="logo">MADRASA<br>TALIMUL<br>ISLAM</div>
+    <div class="logo" id="landingLogo">MADRASA<br>TALIMUL<br>ISLAM</div>
     <div>
-      <h1>MADRASA TALIMUL ISLAM WELFARE TRUST</h1>
+      <h1 id="landingName">MADRASA TALIMUL ISLAM WELFARE TRUST</h1>
       <p>Admission • Fees • ID Card • Reminder — Islamic Education Management</p>
     </div>
   </div>
@@ -209,7 +215,7 @@ tr:hover td{background:#f4fbf6}
       <div class="dome">🕌</div>
       <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
       <h2>Welcome to<br>Madrasa Talimul Islam<br>Welfare Trust</h2>
-      <p>Qur'an, Deen and modern education together — with a complete digital system for admission register, monthly fees, due reminder, student ID card and fees card.</p>
+      <p id="aboutBn" style="display:none"></p><p id="aboutEn">Qur'an, Deen and modern education together — with a complete digital system for admission register, monthly fees, due reminder, student ID card and fees card.</p>
       <div class="grid g3" style="margin-top:18px">
         <div class="card feature3d"><div class="ic">📖</div><h3>Admission Register</h3><p class="muted">Every student record in one safe register.</p></div>
         <div class="card feature3d"><div class="ic">💳</div><h3>Fees &amp; Due</h3><p class="muted">Monthly income, total due, per-student due.</p></div>
@@ -218,7 +224,7 @@ tr:hover td{background:#f4fbf6}
     </section>
 
   </div>
-  <div class="footer">MADRASA TALIMUL ISLAM WELFARE TRUST • Admission Open • Fees • ID Card • Reminder</div>
+  <div class="footer" id="landingFooter">MADRASA TALIMUL ISLAM WELFARE TRUST • Admission Open • Fees • ID Card • Reminder</div>
 </div>
 
 <!-- ============ INSIDE APP ============ -->
@@ -226,8 +232,8 @@ tr:hover td{background:#f4fbf6}
   <div class="shell">
     <div id="sideOverlay" onclick="closeSideMenu()"></div>
     <aside class="side" id="sideMenu"><button class="btn small gold sideClose" onclick="closeSideMenu()">✕</button>
-      <div class="logo">MADRASA<br>TALIMUL<br>ISLAM</div>
-      <h2>MADRASA TALIMUL ISLAM<br>WELFARE TRUST</h2>
+      <div class="logo" id="sideLogo">MADRASA<br>TALIMUL<br>ISLAM</div>
+      <h2 id="sideName">MADRASA TALIMUL ISLAM<br>WELFARE TRUST</h2>
       <p id="whoami">—</p>
       <nav class="nav" id="nav"></nav>
       <div style="height:14px"></div>
@@ -313,7 +319,7 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 
 function emptyDB(){
   return {
-    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idUpper:"",idMiddle:"",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦",idTeacherName:"",idTeacherLabel:"Teacher Signature",idTeacherSign:""},
+    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idUpper:"",idMiddle:"",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦",idTeacherName:"",idTeacherLabel:"Teacher Signature",idTeacherSign:"",logo:"",logoUpdatedAt:0,aboutBn:"",aboutEn:"",reminderTemplate:""},
     students:[], payments:[], reminders:{},
     tombstones:{students:{},payments:{},master:{courses:{},subjects:{},years:{},classes:{}}},
     masterAdded:{courses:{},subjects:{},years:{},classes:{}},
@@ -357,9 +363,11 @@ function normalizeDB(d){
     if(!d.master[k].length) d.master[k]=emptyDB().master[k].filter(function(v){ return !d.tombstones.master[k][v]; });
   });
   d.settings.idDesign=Math.max(0,Math.min(29,parseInt(d.settings.idDesign,10)||0));
-  ["idTitle","idUpper","idMiddle","idMatter","idFooter","idTeacherName","idTeacherLabel","idTeacherSign"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
+  ["idTitle","idUpper","idMiddle","idMatter","idFooter","idTeacherName","idTeacherLabel","idTeacherSign","logo","aboutBn","aboutEn","reminderTemplate"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
   if(!d.settings.idMiddle && d.settings.idMatter) d.settings.idMiddle=d.settings.idMatter; /* migrate old matter to middle */
   if(d.settings.idTeacherSign && d.settings.idTeacherSign.indexOf("data:image/")!==0) d.settings.idTeacherSign="";
+  if(d.settings.logo && d.settings.logo.indexOf("data:image/")!==0) d.settings.logo="";
+  if(typeof d.settings.logoUpdatedAt!=="number") d.settings.logoUpdatedAt=Number(d.settings.logoUpdatedAt||0);
   if(typeof d._updatedAt!=="number") d._updatedAt=0;
   /* Migrate old placeholder / missing config to the real project. */
   try{ const cfg=JSON.parse(d.settings.firebaseConfig||"{}");
@@ -431,6 +439,13 @@ function mergeDB(a,b){
   Object.keys(older.settings).forEach(function(k){
     if((out.settings[k]===""||out.settings[k]==null) && older.settings[k]) out.settings[k]=older.settings[k];
   });
+  /* Logo: latest explicit upload/remove wins; an old phone can
+     neither resurrect a removed logo nor wipe a new one. */
+  const logoSrc = Number(b.settings.logoUpdatedAt||0)>Number(a.settings.logoUpdatedAt||0) ? b
+    : Number(a.settings.logoUpdatedAt||0)>Number(b.settings.logoUpdatedAt||0) ? a
+    : (newer.settings.logo ? newer : older);
+  out.settings.logo=logoSrc.settings.logo||"";
+  out.settings.logoUpdatedAt=Math.max(Number(a.settings.logoUpdatedAt||0),Number(b.settings.logoUpdatedAt||0));
   out._updatedAt=Math.max(Number(a._updatedAt||0),Number(b._updatedAt||0));
   return normalizeDB(out);
 }
@@ -679,7 +694,8 @@ function applyRemoteDB(remote){
     if(ok){ if(typeof render==="function") render(); }
     else logout();
   }else{
-    restoreSession();
+    applyBranding();
+restoreSession();
   }
 }
 function handleRemoteSnapshot(snap){
@@ -881,7 +897,7 @@ function enterApp(){
 function navItems(){
   if(session.role==="admin") return [
     ["dashboard","🏠 Dashboard"],["admission","📖 Admission Register"],["fees","💳 Fees Collection"],
-    ["due","⏰ Due & Reminder"],["idcard","🪪 ID Card"],["feescard","🧾 Fees Card"],["settings","⚙️ Settings"]
+    ["due","⏰ Due & Reminder"],["idcard","🪪 ID Card"],["feescard","🧾 Fees Card"],["institution","🏛️ Institution Management"],["settings","⚙️ Settings"]
   ];
   return [["myfees","💳 My Fees"],["idcard","🪪 My ID Card"],["feescard","🧾 My Fees Card"]];
 }
@@ -894,7 +910,7 @@ function go(p){ page=p; closeSideMenu(); renderNav(); render(); window.scrollTo(
 
 /* ---------- views ---------- */
 function render(){
-  const titles={dashboard:"🏠 Dashboard",admission:"📖 Admission Register",fees:"💳 Fees Collection",due:"⏰ Due & Reminder",idcard:"🪪 ID Card",feescard:"🧾 Fees Card",settings:"⚙️ Settings",myfees:"💳 My Fees"};
+  const titles={dashboard:"🏠 Dashboard",admission:"📖 Admission Register",fees:"💳 Fees Collection",due:"⏰ Due & Reminder",idcard:"🪪 ID Card",feescard:"🧾 Fees Card",settings:"⚙️ Settings",institution:"🏛️ Institution Management",myfees:"💳 My Fees"};
   document.getElementById("pageTitle").textContent=titles[page]||"Dashboard";
   const v=document.getElementById("view");
   if(page==="dashboard") v.innerHTML=viewDashboard();
@@ -903,9 +919,11 @@ function render(){
   else if(page==="due") v.innerHTML=viewDue();
   else if(page==="idcard") v.innerHTML=viewIdCard();
   else if(page==="feescard") v.innerHTML=viewFeesCard();
+  else if(page==="institution") v.innerHTML=viewInstitution();
   else if(page==="settings") v.innerHTML=viewSettings();
   else if(page==="myfees") v.innerHTML=viewMyFees();
-  if(page==="idcard" && session.role==="admin") initSignPad();
+  applyBranding();
+  if(page==="institution" && session.role==="admin") initSignPad();
 }
 
 function viewDashboard(){
@@ -1076,10 +1094,39 @@ function deletePayment(id){
   DB.payments=DB.payments.filter(p=>p.id!==id); save(); render();
 }
 
+const DEFAULT_REMINDER_TEMPLATE=[
+"🌙 আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহি ওয়া বারাকাতুহু",
+"",
+"সম্মানিত অভিভাবক {guardian},",
+"আশা করি আল্লাহর রহমতে আপনারা ভালো আছেন।",
+"",
+"🕌 {institution} থেকে বিনীতভাবে জানানো হচ্ছে যে, আপনার সন্তান *{student}* ({course} • {class})-এর *{month}* মাসের মাদ্রাসা ফিস বাকি রয়েছে।",
+"",
+"🧾 মাসিক ফিস: {fee}",
+"✅ পরিশোধ হয়েছে: {paid}",
+"⏰ *বাকি (Due): {due}*",
+"",
+"অনুগ্রহ করে যত দ্রুত সম্ভব বাকি ফিসটি পরিশোধ করে আমাদের সহযোগিতা করুন। আপনার সহযোগিতায়ই আমাদের শিক্ষার্থীদের পড়াশোনা সুন্দরভাবে এগিয়ে চলেছে।",
+"",
+"কোনো অসুবিধা থাকলে অনুগ্রহ করে আমাদের জানাবেন, ইনশাআল্লাহ আমরা পাশে থাকবো।",
+"",
+"যোগাযোগ: {phone}",
+"{address}",
+"",
+"জাযাকুমুল্লাহু খাইরান। 🤲",
+"— {institution}"
+].join("\n");
 function reminderText(s, month){
-  return "Assalamu Alaikum. "+DB.settings.name+" থেকে জানানো হচ্ছে — "+s.name+
-    " ("+s.course+" "+s.cls+") এর "+monthLabel(month)+" মাসের fees due আছে "+money(dueFor(s,month))+
-    "। অনুগ্রহ করে দ্রুত পরিশোধ করুন। Jazakumullah Khairan.";
+  const tpl=(DB.settings.reminderTemplate||"").trim()||DEFAULT_REMINDER_TEMPLATE;
+  const vals={
+    guardian:s.guardian||"অভিভাবক", student:s.name||"", course:s.course||"", "class":s.cls||"",
+    month:monthLabel(month), fee:money(s.monthlyFee), paid:money(paidFor(s.id,month)),
+    due:money(dueFor(s,month)), institution:DB.settings.name||"",
+    phone:DB.settings.phone||"", address:DB.settings.address||"",
+    date:new Date().toLocaleDateString("en-IN")
+  };
+  return tpl.replace(/\{(\w+)\}/g,function(m,k){ return (k in vals)?vals[k]:m; })
+            .replace(/\n{3,}/g,"\n\n").trim();
 }
 function viewDue(){
   const m=thisMonth();
@@ -1089,6 +1136,7 @@ function viewDue(){
     <div class="card stat"><div class="muted">Due Students</div><div class="big">${due.length}</div></div>
     <div class="card stat"><div class="muted">Collected This Month</div><div class="big">${money(monthlyIncome(m))}</div></div>
   </div><div style="height:16px"></div>
+  ${due.length?'<section class="card"><h3>💬 WhatsApp Fees Reminder — এমন দেখাবে</h3><div class="reminderPreview">'+esc(reminderText(due[0],m))+'</div><p class="muted">নিচের সবুজ WhatsApp button-এ tap করলেই সরাসরি guardian-এর WhatsApp chat খুলবে, এই লেখাটা ready থাকবে — শুধু Send চাপলেই যাবে। লেখা বদলাতে Institution Management-এ যান।</p></section><div style="height:16px"></div>':""}
   <section class="card"><h3>⏰ Fees Reminder — ${monthLabel(m)}</h3>
   ${due.length? '<div class="tableWrap"><table><tr><th>Student</th><th>Guardian / Phone</th><th>Fee</th><th>Paid</th><th>Due</th><th>Reminder</th></tr>'+
     due.map(function(s){
@@ -1097,7 +1145,7 @@ function viewDue(){
       return '<tr><td><b>'+esc(s.name)+'</b><br><span class="muted">'+esc(s.course)+' '+esc(s.cls)+'</span></td>'+
       '<td>'+esc(s.guardian)+'<br>'+esc(s.phone)+'</td><td>'+money(s.monthlyFee)+'</td><td>'+money(paidFor(s.id,m))+'</td>'+
       '<td><b style="color:var(--red)">'+money(dueFor(s,m))+'</b></td>'+
-      '<td style="white-space:nowrap"><a class="btn small gold" style="text-decoration:none" target="_blank" rel="noopener" href="'+wa+'">WhatsApp</a> '+
+      '<td style="white-space:nowrap"><a class="btn small waBtn" target="_blank" rel="noopener" href="'+wa+'">💬 WhatsApp Guardian</a> '+
       '<button class="btn small ghost" onclick="copyReminder(\''+s.id+'\')">Copy</button> '+
       '<button class="btn small" onclick="markReminded(\''+s.id+'\')">'+(sent?"✓ Sent "+esc(sent):"Mark Sent")+'</button></td></tr>';
     }).join("")+'</table></div>'
@@ -1237,7 +1285,7 @@ function idCardHTML(s){
   if(!s) return '<section class="card">No student. আগে Admission Register থেকে student add করুন।</section>';
   const d=idDesign();
   return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
-    <div class="idHead"><b>${esc(DB.settings.name)}</b><small>${esc(DB.settings.idTitle||"Student Identity Card")} ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
+    <div class="idHead">${DB.settings.logo?'<img class="idLogo" src="'+DB.settings.logo+'" alt="Logo">':""}<b>${esc(DB.settings.name)}</b><small>${esc(DB.settings.idTitle||"Student Identity Card")} ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
     ${DB.settings.idUpper?'<div class="idUpper">'+esc(DB.settings.idUpper)+'</div>':""}
     <div class="idName">${esc(s.name)}</div>
     <div class="idBody">
@@ -1260,7 +1308,7 @@ function idCardHTML(s){
 }
 function viewIdCard(){
   const s=currentStudent();
-  return pickStudentHTML()+idDesignPickerHTML()+idCardHTML(s)+
+  return pickStudentHTML()+(session.role==="admin"?'<section class="card noPrint"><p class="muted">🎨 ID Card design, ভিতরের লেখা ও teacher sign এখন <b>Institution Management</b>-এ আছে।</p><button class="btn gold" onclick="go(\'institution\')">🏛️ Institution Management খুলুন</button></section><div style="height:16px"></div>':"")+idCardHTML(s)+
   '<div style="text-align:center;margin-top:16px" class="noPrint"><button class="btn gold" onclick="printHTML(idCardHTML(currentStudent()))">🖨️ Print ID Card</button></div>';
 }
 function feesCardHTML(s){
@@ -1278,7 +1326,7 @@ function feesCardHTML(s){
   }
   return `<div class="feesCard">
     <div style="text-align:center;border-bottom:2px solid var(--gold);padding-bottom:10px;margin-bottom:14px">
-      <div style="font-size:30px">🕌</div><b style="font-size:20px;color:var(--emerald)">${esc(DB.settings.name)}</b>
+      ${DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="Logo" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)">':'<div style="font-size:30px">🕌</div>'}<br><b style="font-size:20px;color:var(--emerald)">${esc(DB.settings.name)}</b>${DB.settings.address?'<div class="muted">'+esc(DB.settings.address)+'</div>':""}${DB.settings.phone?'<div class="muted">📞 '+esc(DB.settings.phone)+'</div>':""}
       <div class="muted">Student Fees Card — ${year}</div></div>
     <div class="grid g3" style="margin-bottom:14px">
       <div><span class="muted">Student</span><br><b>${esc(s.name)}</b></div>
@@ -1310,6 +1358,108 @@ function printHTML(html){
   pa.innerHTML=html;
   window.print();
   setTimeout(()=>{ pa.innerHTML=""; },500);
+}
+
+function applyBranding(){
+  try{
+    const logo=DB.settings.logo||"";
+    ["landingLogo","sideLogo"].forEach(function(id){
+      const el=document.getElementById(id); if(!el) return;
+      if(logo){ el.classList.add("hasLogo"); el.innerHTML='<img src="'+logo+'" alt="Madrasa Logo">'; }
+      else{ el.classList.remove("hasLogo"); el.innerHTML="MADRASA<br>TALIMUL<br>ISLAM"; }
+    });
+    const nm=DB.settings.name||"MADRASA TALIMUL ISLAM WELFARE TRUST";
+    const ln=document.getElementById("landingName"); if(ln) ln.textContent=nm;
+    const sn=document.getElementById("sideName"); if(sn) sn.textContent=nm;
+    const ab=document.getElementById("aboutBn");
+    if(ab){ ab.textContent=DB.settings.aboutBn||""; ab.style.display=DB.settings.aboutBn?"block":"none"; }
+    const ae=document.getElementById("aboutEn");
+    if(ae && DB.settings.aboutEn) ae.textContent=DB.settings.aboutEn;
+    const lf=document.getElementById("landingFooter");
+    if(lf) lf.textContent=nm+" • Admission Open • Fees • ID Card • Reminder"
+      +(DB.settings.address?" • "+DB.settings.address:"")
+      +(DB.settings.phone?" • 📞 "+DB.settings.phone:"");
+  }catch(e){}
+}
+function uploadLogo(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  if(file.type.indexOf("image/")!==0||file.size>5*1024*1024){ alert("Logo image হতে হবে এবং 5MB-এর মধ্যে।"); input.value=""; return; }
+  const r=new FileReader();
+  r.onload=function(){ const im=new Image();
+    im.onload=function(){
+      const size=512, out=document.createElement("canvas"); out.width=size; out.height=size;
+      const ctx=out.getContext("2d"), side=Math.min(im.width,im.height);
+      ctx.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,0,0,size,size);
+      DB.settings.logo=out.toDataURL("image/png");
+      DB.settings.logoUpdatedAt=Date.now();
+      save(); applyBranding(); render(); alert("Madrasa logo save হয়েছে ✓ সব জায়গায় দেখাবে।");
+    };
+    im.onerror=function(){ alert("Logo image পড়া যায়নি — অন্য image দিন।"); };
+    im.src=r.result;
+  };
+  r.onerror=function(){ alert("Logo image পড়া যায়নি — আবার select করুন।"); };
+  r.readAsDataURL(file);
+}
+function removeLogo(){
+  if(!confirm("Madrasa logo মুছে ফেলবেন?")) return;
+  DB.settings.logo=""; DB.settings.logoUpdatedAt=Date.now();
+  save(); applyBranding(); render();
+}
+function saveInstitution(){
+  DB.settings.name=document.getElementById("inst_name").value.trim()||DB.settings.name;
+  DB.settings.phone=document.getElementById("inst_phone").value.trim();
+  DB.settings.address=document.getElementById("inst_address").value.trim();
+  DB.settings.aboutBn=document.getElementById("inst_about_bn").value.trim();
+  DB.settings.aboutEn=document.getElementById("inst_about_en").value.trim();
+  save(); applyBranding(); render(); alert("Institution information save হয়েছে ✓");
+}
+function saveReminderTemplate(){
+  DB.settings.reminderTemplate=document.getElementById("inst_reminder").value.trim();
+  save(); render(); alert("Fees reminder লেখা save হয়েছে ✓ WhatsApp-এ এই লেখাটাই যাবে।");
+}
+function resetReminderTemplate(){
+  if(!confirm("Reminder লেখা default সুন্দর লেখায় ফিরিয়ে নেবেন?")) return;
+  DB.settings.reminderTemplate=""; save(); render();
+}
+function viewInstitution(){
+  const st=DB.settings;
+  const sample=DB.students[0]||{name:"Student Name",guardian:"Guardian Name",course:"Hifz",cls:"Class 4",monthlyFee:500,id:"sample"};
+  return `
+  <section class="card"><h3>🏛️ Institution Management</h3>
+    <p class="muted">Madrasa logo, institution-এর তথ্য, About, ID Card design ও fees reminder — সব এখান থেকে manage করুন। Save করলেই সব phone-এ sync হয়ে যাবে।</p>
+    <div style="text-align:center;margin:14px 0">
+      ${st.logo?'<img class="instLogoPreview" src="'+st.logo+'" alt="Madrasa Logo">':'<div class="logo" style="margin:0 auto;width:110px;height:110px;font-size:16px">MADRASA<br>TALIMUL<br>ISLAM</div>'}
+      <div class="muted" style="margin-top:8px">${st.logo?"বর্তমান Madrasa Logo":"এখনো logo add হয়নি — নিচে upload করুন"}</div>
+    </div>
+    <label>🖼️ Madrasa Logo Add / Upload করুন</label>
+    <input type="file" accept="image/*" class="input" onchange="uploadLogo(this)">
+    ${st.logo?'<div style="margin-top:10px"><button class="btn small" onclick="removeLogo()">🗑️ Logo মুছুন</button></div>':""}
+    <div style="height:16px"></div>
+    <label>Institution Name</label><input id="inst_name" class="input" value="${esc(st.name)}"><div style="height:10px"></div>
+    <label>📞 Institution Phone</label><input id="inst_phone" class="input" inputmode="tel" value="${esc(st.phone)}" placeholder="e.g. 9062340275"><div style="height:10px"></div>
+    <label>📍 Institution Address</label><textarea id="inst_address" class="input" rows="2" placeholder="গ্রাম/রাস্তা, এলাকা, জেলা, PIN">${esc(st.address)}</textarea><div style="height:10px"></div>
+    <label>ℹ️ About — বাংলা</label><textarea id="inst_about_bn" class="input" rows="3" placeholder="মাদ্রাসা সম্পর্কে বাংলায় লিখুন…">${esc(st.aboutBn||"")}</textarea><div style="height:10px"></div>
+    <label>ℹ️ About — English</label><textarea id="inst_about_en" class="input" rows="3" placeholder="Write about the madrasa in English…">${esc(st.aboutEn||"")}</textarea>
+    <div style="height:14px"></div><button class="btn gold" onclick="saveInstitution()">💾 Institution Information Save করুন</button>
+  </section>
+  <div style="height:16px"></div>
+  <section class="card"><h3>💬 Fees Reminder — WhatsApp লেখা</h3>
+    <p class="muted">Due &amp; Reminder page-এ সবুজ WhatsApp button-এ tap করলেই সরাসরি guardian-এর WhatsApp chat খুলবে, নিচের লেখাটা amount/due সহ ready থাকবে। <b>{guardian} {student} {course} {class} {month} {fee} {paid} {due} {institution} {phone} {address}</b> — এগুলো নিজে নিজে বসে যাবে।</p>
+    <label>Reminder লেখা</label>
+    <textarea id="inst_reminder" class="input" rows="14">${esc(st.reminderTemplate||DEFAULT_REMINDER_TEMPLATE)}</textarea>
+    <div style="height:12px"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn gold" onclick="saveReminderTemplate()">💾 Reminder Save করুন</button>
+      <button class="btn ghost" onclick="resetReminderTemplate()">↩ Default লেখা</button>
+    </div>
+    <h3 style="margin-top:18px">👀 Preview</h3>
+    <div class="reminderPreview">${esc(reminderText(sample,thisMonth()))}</div>
+  </section>
+  <div style="height:16px"></div>
+  ${idDesignPickerHTML()}
+  <section class="card noPrint"><h3>🪪 ID Card Preview</h3><p class="muted">Design বদলালেই preview বদলাবে। Print করতে ID Card page-এ যান।</p></section>
+  <div style="height:16px"></div>
+  ${idCardHTML(currentStudent())}`;
 }
 
 function viewSettings(){
@@ -1363,7 +1513,7 @@ function saveSettings(){
   DB.settings.phone=document.getElementById("s_phone").value.trim();
   DB.settings.address=document.getElementById("s_address").value.trim();
   DB.settings.adminPhone=phone; DB.settings.adminDob=dob;
-  save();
+  save(); applyBranding();
   if(session && session.role==="admin"){ session.phone=phone; saveSession(); } msg.innerHTML='<div class="ok">Settings saved. নতুন admin phone/DOB দিয়ে login হবে।</div>';
 }
 function saveFirebase(){
