@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MADRASA TALIMUL ISLAM WELFARE TRUST</title>
+<meta name="theme-color" content="#065f46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Madrasa Talimul">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
 <style>
 :root{--emerald:#065f46;--emerald2:#047857;--teal:#0f766e;--gold:#d4af37;--gold2:#f5d76e;--navy:#06281f;--cream:#fff8e7;--ink:#12312a;--muted:#5b7269;--red:#b91c1c;--card:#ffffff;--line:#d9e8df}
 *{box-sizing:border-box}
@@ -102,6 +111,17 @@ tr:hover td{background:#f4fbf6}
  #printArea{display:block!important}
 }
 #printArea{display:none}
+
+/* PWA install */
+#installBtn{position:fixed;left:14px;bottom:16px;z-index:10000;display:none;align-items:center;gap:8px;background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;border:2px solid #fff3c4;border-radius:999px;padding:13px 20px;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:installPulse 2s infinite}
+#installBtn.show{display:inline-flex}
+@keyframes installPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#installHelp{display:none;position:fixed;inset:0;z-index:10001;background:rgba(2,20,15,.72);place-items:center;padding:18px}
+#installHelp.show{display:grid}
+#installHelp .box{background:#fffdf4;border:2px solid #d4af37;border-radius:20px;max-width:420px;width:100%;padding:22px;color:#12312a;box-shadow:0 24px 50px rgba(0,0,0,.5)}
+#installHelp h3{margin:0 0 10px;color:#065f46}
+#installHelp ol{margin:0 0 16px;padding-left:22px;line-height:1.8}
+@media print{#installBtn,#installHelp{display:none!important}}
 </style>
 </head>
 <body>
@@ -652,5 +672,88 @@ function importBackup(){
 }
 save();
 </script>
-<div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div></body>
+<div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div>
+<button id="installBtn" type="button">📲 Phone-e Install করুন</button>
+<div id="installHelp" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3>📲 Phone-e Install করুন</h3>
+    <ol>
+      <li>Browser-এর <b>Share</b> (⬆️) button-e tap করুন</li>
+      <li><b>Add to Home Screen</b> select করুন</li>
+      <li><b>Add</b> tap করুন — app phone-e install হয়ে যাবে</li>
+    </ol>
+    <button class="btn gold" style="width:100%" onclick="document.getElementById('installHelp').classList.remove('show')">ঠিক আছে</button>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var btn=document.getElementById("installBtn");
+  var deferredPrompt=null;
+  var standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  /* ---- Direct install ---- */
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();
+    deferredPrompt=e;
+    if(!standalone) btn.classList.add("show");
+  });
+  if(isIOS&&!standalone) btn.classList.add("show"); /* iOS has no beforeinstallprompt */
+  btn.addEventListener("click",function(){
+    if(deferredPrompt){
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(choice){
+        if(choice&&choice.outcome==="accepted") btn.classList.remove("show");
+        deferredPrompt=null;
+      });
+    }else{
+      document.getElementById("installHelp").classList.add("show");
+    }
+  });
+  window.addEventListener("appinstalled",function(){
+    btn.classList.remove("show");
+    deferredPrompt=null;
+  });
+
+  /* ---- Auto update: every deploy reaches every phone ---- */
+  if("serviceWorker" in navigator){
+    var reloading=false;
+    navigator.serviceWorker.addEventListener("controllerchange",function(){
+      if(reloading) return;
+      /* Reload once for the new version; guard against reload loops. */
+      var last=Number(sessionStorage.getItem("mti-sw-reload")||0);
+      if(Date.now()-last<15000) return;
+      sessionStorage.setItem("mti-sw-reload",String(Date.now()));
+      reloading=true;
+      window.location.reload();
+    });
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("sw.js").then(function(reg){
+        function checkForUpdate(){ reg.update().catch(function(){}); }
+        function activateWaiting(){
+          if(reg.waiting) reg.waiting.postMessage({type:"SKIP_WAITING"});
+        }
+        reg.addEventListener("updatefound",function(){
+          var worker=reg.installing;
+          if(!worker) return;
+          worker.addEventListener("statechange",function(){
+            if(worker.state==="installed"&&navigator.serviceWorker.controller){
+              activateWaiting(); /* new version -> take over now, reload follows */
+            }
+          });
+        });
+        activateWaiting();
+        checkForUpdate();
+        document.addEventListener("visibilitychange",function(){
+          if(document.visibilityState==="visible") checkForUpdate();
+        });
+        window.addEventListener("online",checkForUpdate);
+        setInterval(checkForUpdate,15*60*1000);
+      }).catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
 </html>
