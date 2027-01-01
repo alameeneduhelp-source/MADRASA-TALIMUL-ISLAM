@@ -143,11 +143,6 @@ tr:hover td{background:#f4fbf6}
       <div style="height:16px"></div>
       <button class="btn gold" style="width:100%;font-size:17px" onclick="doLogin()">Login →</button>
       <div id="loginMsg" style="margin-top:12px"></div>
-      <div class="notice" style="margin-top:14px">
-        <b>Demo (sample) login — remove sample data after checking:</b><br>
-        Admin: Phone <b>8272946271</b> • DOB <b>14081998</b><br>
-        Student: Phone <b>9000000001</b> • DOB <b>15032016</b>
-      </div>
     </section>
   </div>
   <div class="footer">MADRASA TALIMUL ISLAM WELFARE TRUST • Admission Open • Fees • ID Card • Reminder</div>
@@ -207,35 +202,25 @@ function normDob(d){ return String(d||"").replace(/\D/g,""); } // DDMMYYYY
 function dobDisplay(d){ d=normDob(d); return d.length===8 ? d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4) : d; }
 function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[1])-1]||"")+" "+p[0]; }
 
-function sampleDB(){
-  const m = thisMonth();
-  const prev = (function(){ const d=new Date(); d.setMonth(d.getMonth()-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); })();
-  const students = [
-    {id:"sample1",name:"Md. Ariful Islam",guardian:"Md. Nurul Islam",phone:"9000000001",dob:"15032016",course:"Hifz",cls:"Class 4",admissionDate:todayISO(),monthlyFee:500,admissionFee:1000,address:"Sample Address, West Bengal",photo:"",sample:true},
-    {id:"sample2",name:"Fatema Khatun",guardian:"Abdul Karim",phone:"9000000002",dob:"22072017",course:"Nazera",cls:"Class 3",admissionDate:todayISO(),monthlyFee:400,admissionFee:800,address:"Sample Address, West Bengal",photo:"",sample:true},
-    {id:"sample3",name:"Md. Imran Hossain",guardian:"Md. Salim",phone:"9000000003",dob:"03112015",course:"Alim",cls:"Class 5",admissionDate:todayISO(),monthlyFee:600,admissionFee:1000,address:"Sample Address, West Bengal",photo:"",sample:true},
-    {id:"sample4",name:"Ayesha Siddika",guardian:"Md. Rafikul Islam",phone:"9000000004",dob:"18012018",course:"Nazera",cls:"Class 2",admissionDate:todayISO(),monthlyFee:400,admissionFee:800,address:"Sample Address, West Bengal",photo:"",sample:true},
-    {id:"sample5",name:"Md. Yusuf Ali",guardian:"Md. Ibrahim",phone:"9000000005",dob:"30092014",course:"Hifz",cls:"Class 6",admissionDate:todayISO(),monthlyFee:700,admissionFee:1200,address:"Sample Address, West Bengal",photo:"",sample:true},
-    {id:"sample6",name:"Khadija Khatun",guardian:"Md. Habibur Rahman",phone:"9000000006",dob:"12052016",course:"Alim",cls:"Class 4",admissionDate:todayISO(),monthlyFee:500,admissionFee:1000,address:"Sample Address, West Bengal",photo:"",sample:true}
-  ];
-  const payments = [
-    {id:uid()+"a",studentId:"sample1",month:prev,amount:500,date:todayISO(),method:"Cash",note:"Monthly fees",sample:true},
-    {id:uid()+"b",studentId:"sample1",month:m,amount:500,date:todayISO(),method:"Cash",note:"Monthly fees",sample:true},
-    {id:uid()+"c",studentId:"sample2",month:prev,amount:400,date:todayISO(),method:"UPI",note:"Monthly fees",sample:true},
-    {id:uid()+"d",studentId:"sample3",month:m,amount:300,date:todayISO(),method:"Cash",note:"Part payment",sample:true},
-    {id:uid()+"e",studentId:"sample5",month:prev,amount:700,date:todayISO(),method:"Cash",note:"Monthly fees",sample:true},
-    {id:uid()+"f",studentId:"sample5",month:m,amount:700,date:todayISO(),method:"UPI",note:"Monthly fees",sample:true},
-    {id:uid()+"g",studentId:"sample6",month:prev,amount:500,date:todayISO(),method:"Cash",note:"Monthly fees",sample:true}
-  ];
+function emptyDB(){
   return {
     settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG_PLACEHOLDER,null,2)},
-    students:students, payments:payments, reminders:{}
+    students:[], payments:[], reminders:{}
   };
 }
 let DB;
-try{ DB = JSON.parse(localStorage.getItem(LS_KEY)) || sampleDB(); }
-catch(e){ DB = sampleDB(); }
-if(!DB.settings) DB = sampleDB();
+try{ DB = JSON.parse(localStorage.getItem(LS_KEY)) || emptyDB(); }
+catch(e){ DB = emptyDB(); }
+if(!DB.settings) DB = emptyDB();
+if(!Array.isArray(DB.students)) DB.students=[];
+if(!Array.isArray(DB.payments)) DB.payments=[];
+if(!DB.reminders) DB.reminders={};
+(function(){ const ids=DB.students.filter(x=>x.sample).map(x=>x.id);
+  if(ids.length||DB.payments.some(x=>x.sample)){
+    DB.students=DB.students.filter(x=>!x.sample);
+    DB.payments=DB.payments.filter(x=>!x.sample && !ids.includes(x.studentId));
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
+  } })();
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
 
 /* ---------- calculations ---------- */
@@ -390,7 +375,7 @@ function viewAdmission(){
 function registerTable(list){
   const m=thisMonth();
   return '<div class="tableWrap"><table><tr><th>Student</th><th>Guardian / Phone</th><th>Course</th><th>DOB</th><th>Fee</th><th>This Month</th><th>Action</th></tr>'+
-  (list.map(s=>'<tr><td><b>'+esc(s.name)+'</b>'+(s.sample?' <span class="badge part">SAMPLE</span>':'')+'<br><span class="muted">'+esc(s.address)+'</span></td>'+
+  (list.map(s=>'<tr><td><b>'+esc(s.name)+'</b>'+'<br><span class="muted">'+esc(s.address)+'</span></td>'+
     '<td>'+esc(s.guardian)+'<br>'+esc(s.phone)+'</td><td>'+esc(s.course)+'<br>'+esc(s.cls)+'</td><td>'+dobDisplay(s.dob)+'</td>'+
     '<td>'+money(s.monthlyFee)+'/mo</td><td>'+statusBadge(s,m)+'</td>'+
     '<td style="white-space:nowrap"><button class="btn small ghost" onclick="editStudent(\''+s.id+'\')">Edit</button> '+
@@ -617,10 +602,6 @@ function viewSettings(){
     <div style="height:12px"></div><button class="btn" onclick="saveFirebase()">Save Firebase Config</button>
     <div id="fbMsg" style="margin-top:10px"></div>
   </section>
-  <section class="card"><h3>🧹 Sample Data</h3>
-    <p class="muted">Demo student/payment গুলো SAMPLE লেখা আছে। আসল কাজ শুরুর আগে remove করুন।</p>
-    <button class="btn danger" onclick="removeSample()">Remove All Sample Data</button>
-  </section>
   <section class="card"><h3>💾 Backup</h3>
     <p class="muted">সব data JSON file হিসেবে download / restore করুন।</p>
     <button class="btn" onclick="exportBackup()">⬇ Export Backup</button>
@@ -648,14 +629,6 @@ function saveFirebase(){
       ? '<div class="ok">Firebase config saved (project: '+esc(cfg.projectId)+'). Firestore sync চালু করতে SDK wiring লাগবে।</div>'
       : '<div class="notice">Placeholder saved. আসল Firebase config বসালে sync চালু করা যাবে।</div>';
   }catch(e){ msg.innerHTML='<div class="err">JSON ঠিক নেই। Firebase console থেকে copy করা config বসান।</div>'; }
-}
-function removeSample(){
-  if(!confirm("সব SAMPLE student ও payment delete করবেন? আসল data থাকবে।")) return;
-  const sampleIds=DB.students.filter(s=>s.sample).map(s=>s.id);
-  DB.students=DB.students.filter(s=>!s.sample);
-  DB.payments=DB.payments.filter(p=>!p.sample && !sampleIds.includes(p.studentId));
-  selectedStudentId=null; save(); render();
-  alert("Sample data removed. এখন Admission Register থেকে আসল student add করুন।");
 }
 function exportBackup(){
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
