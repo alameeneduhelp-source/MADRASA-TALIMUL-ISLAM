@@ -334,8 +334,8 @@ function normalizeDB(d){
   if(!validDob(d.settings.adminDob)) d.settings.adminDob=def.settings.adminDob;
   if(!Array.isArray(d.students)) d.students=[];
   if(!Array.isArray(d.payments)) d.payments=[];
-  d.students=d.students.filter(x=>x&&typeof x==="object"&&x.id&&x.name);
-  d.payments=d.payments.filter(x=>x&&typeof x==="object"&&x.id&&x.studentId);
+  d.students=d.students.filter(x=>x&&typeof x==="object"&&x.id&&(x.name||x.phone)); d.students.forEach(function(x){ x.id=String(x.id); if(!x.name) x.name="Student"; x._updatedAt=Number(x._updatedAt||0)||0; });
+  d.payments=d.payments.filter(x=>x&&typeof x==="object"&&x.id&&x.studentId); d.payments.forEach(function(x){ x.id=String(x.id); x.studentId=String(x.studentId); x._updatedAt=Number(x._updatedAt||0)||0; });
   if(!d.reminders || typeof d.reminders!=="object") d.reminders={};
   /* Tombstones: intentional deletes are remembered forever, so a
      union-merge with an old phone can never resurrect a deleted
@@ -351,8 +351,8 @@ function normalizeDB(d){
   d.students.forEach(function(x){ if(typeof x._updatedAt!=="number") x._updatedAt=Number(d._updatedAt||0); });
   d.payments.forEach(function(x){ if(typeof x._updatedAt!=="number") x._updatedAt=Number(d._updatedAt||0); });
   /* Apply tombstones inside this copy too. */
-  d.students=d.students.filter(function(x){ return !(Number(d.tombstones.students[x.id]||0) >= Number(x._updatedAt||0) && d.tombstones.students[x.id]); });
-  d.payments=d.payments.filter(function(x){ return !(Number(d.tombstones.payments[x.id]||0) >= Number(x._updatedAt||0) && d.tombstones.payments[x.id]); });
+  d.students=d.students.filter(function(x){ return !(Number(d.tombstones.students[x.id]||0) > Number(x._updatedAt||0) && d.tombstones.students[x.id]); });
+  d.payments=d.payments.filter(function(x){ return !(Number(d.tombstones.payments[x.id]||0) > Number(x._updatedAt||0) && d.tombstones.payments[x.id]); });
   if(!d.master) d.master=emptyDB().master;
   ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
   ["courses","subjects","years","classes"].forEach(function(k){
@@ -394,7 +394,7 @@ function mergeRecords(aList,bList,tombs){
   });
   return Object.values(m).filter(function(x){
     const t=Number((tombs||{})[x.id]||0);
-    return !(t && t>=Number(x._updatedAt||0));
+    return !(t && t>Number(x._updatedAt||0));
   });
 }
 function mergeDB(a,b){
@@ -523,9 +523,12 @@ function writeLocalDB(){
     const raw=localStorage.getItem(LS_KEY);
     if(raw){
       const stored=normalizeDB(JSON.parse(raw));
-      if(recordCount(stored)>recordCount(DB)){
-        const merged=mergeDB(DB,stored);
-        if(recordCount(merged)>recordCount(DB)){ DB=merged; }
+      const have={}; DB.students.forEach(function(x){have["s"+x.id]=1;});
+      DB.payments.forEach(function(x){have["p"+x.id]=1;});
+      const missing=stored.students.some(function(x){return !have["s"+x.id];})||
+                    stored.payments.some(function(x){return !have["p"+x.id];});
+      if(missing || recordCount(stored)>recordCount(DB)){
+        DB=mergeDB(DB,stored); /* union — stored records can never be erased by a smaller/stale copy */
       }
     }
   }catch(e){}
@@ -683,7 +686,7 @@ function pushToFirebase(){
 function applyRemoteDB(remote){
   fbApplying=true;
   try{
-    DB=normalizeDB(remote);
+    DB=mergeDB(DB,remote); /* union with CURRENT local — a student added while sync was in flight can never be erased */
     writeLocalDB(); scheduleSnapshot("remote");
   }finally{ fbApplying=false; }
   /* Re-validate / refresh whatever is on screen with the new data. */
@@ -767,11 +770,7 @@ function initFirebaseSync(){
           const first=!fbReady;
           fbReady=true;
           handleRemoteSnapshot(snap);
-          if(first && fbPushPending && Number(DB._updatedAt||0)>0){
-            /* Local edits made before connect: newest-wins already
-               decided in handleRemoteSnapshot; nothing extra to force. */
-            fbPushPending=false;
-          }
+          if(first && fbPushPending){ scheduleFirebasePush(); } /* never drop a pending local edit */
         },
         function(err){
           setFbStatus("Firebase: permission/connection সমস্যা — data এই phone-এ safe আছে");
@@ -1037,11 +1036,27 @@ function saveStudent(){
     msg.innerHTML='<div class="err">Photo image হতে হবে এবং 3MB-এর মধ্যে। ছোট photo দিন।</div>'; return;
   }
   function finish(photo){
-    if(editId){ const s=studentById(editId); Object.assign(s,data); s._updatedAt=Date.now(); if(photo) s.photo=photo; }
-    else{ data.id=uid(); data.photo=photo||""; data._updatedAt=Date.now(); DB.students.push(data); }
-    editId=null; save(); render();
+    let savedId=null;
+    if(editId && studentById(editId)){ const s=studentById(editId); Object.assign(s,data); s._updatedAt=Date.now(); if(photo) s.photo=photo; savedId=s.id; }
+    else{ data.id=uid(); data.photo=photo||""; data._updatedAt=Date.now(); delete DB.tombstones.students[data.id]; DB.students.push(data); savedId=data.id; }
+    editId=null; save(); snapshotBackup("student-save",true); flushSave("student-save");
+    /* Read-back verify: student must exist in stored copy, else merge-restore and warn (never silent loss). */
+    try{ const stored=normalizeDB(JSON.parse(localStorage.getItem(LS_KEY)||"{}"));
+      if(!stored.students.some(function(x){return x.id===savedId;})){
+        DB=mergeDB(DB,stored); writeLocalDB(); snapshotBackup("student-save-retry",true);
+        if(!studentById(savedId)) alert("⚠️ Student save verify হয়নি — আবার Add করুন, photo ছোট দিন।");
+      } }catch(e){}
+    render();
   }
-  if(file){ const r=new FileReader(); r.onload=()=>finish(r.result); r.onerror=()=>{ msg.innerHTML='<div class="err">Photo পড়া যায়নি — আবার select করুন।</div>'; }; r.readAsDataURL(file); }
+  if(file){ const r=new FileReader();
+    r.onload=function(){ const img=new Image();
+      img.onload=function(){ try{ const max=480, sc=Math.min(1,max/Math.max(img.width,img.height));
+        const c=document.createElement("canvas"); c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        finish(c.toDataURL("image/jpeg",0.82)); /* small photo: localStorage + Firestore 1MB doc limit safe */
+      }catch(e){ finish(""); } };
+      img.onerror=function(){ finish(""); }; img.src=r.result; };
+    r.onerror=()=>{ msg.innerHTML='<div class="err">Photo পড়া যায়নি — আবার select করুন।</div>'; }; r.readAsDataURL(file); }
   else finish("");
 }
 
