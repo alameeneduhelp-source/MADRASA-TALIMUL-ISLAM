@@ -6,7 +6,7 @@
    phone picks up the new version automatically. */
 "use strict";
 
-const CACHE_VERSION = "mti-v17-2027-01-01-logo-photo-purge-id-owner-blood";
+const CACHE_VERSION = "mti-v22-2027-01-01-id-print-color-students";
 const CACHE_NAME = "madrasa-talimul-islam-" + CACHE_VERSION;
 
 const PRECACHE = [

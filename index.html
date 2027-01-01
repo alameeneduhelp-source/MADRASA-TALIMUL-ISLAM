@@ -263,6 +263,17 @@ tr:hover td{background:#f4fbf6}
  #printArea .idFooterCurve .idSignRow{padding:0 .4mm .6mm}
  #printArea .idFooterCurve .idFoot{padding:0 .5mm}
 }
+
+/* Straight beautiful institution header (name not curved) + elegant footer */
+.idHead{border-radius:0;background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(0,0,0,.28));border-bottom:3px double var(--idaccent,#d4af37);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 6px 14px rgba(0,0,0,.22);padding:11px 12px 9px}
+.idHead b{font-size:16.5px;letter-spacing:.6px;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.idHead small{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idFooterCurve{border-top:3px double var(--idaccent,#d4af37)}
+@media print{#printArea .idHead{border-radius:0;padding-bottom:1.8mm}}
+
+@media print{*,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
+#printArea,#printArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+#printArea .idCard{background:var(--idbg)!important}}
 </style>
 </head>
 <body>
@@ -1366,7 +1377,7 @@ function enterApp(){
 }
 function navItems(){
   if(session.role==="admin") return [
-    ["dashboard","🏠 Dashboard"],["admission","📖 Admission Register"],["fees","💳 Fees Collection"],
+    ["dashboard","🏠 Dashboard"],["students","👥 Students"],["admission","📖 Admission Register"],["fees","💳 Fees Collection"],
     ["due","⏰ Due & Reminder"],["idcard","🪪 ID Card"],["feescard","🧾 Fees Card"],["institution","🏛️ Institution Management"],["settings","⚙️ Settings"]
   ];
   return [["myfees","💳 My Fees"],["idcard","🪪 My ID Card"],["feescard","🧾 My Fees Card"]];
@@ -1380,10 +1391,11 @@ function go(p){ page=p; closeSideMenu(); renderNav(); render(); window.scrollTo(
 
 /* ---------- views ---------- */
 function render(){
-  const titles={dashboard:"🏠 Dashboard",admission:"📖 Admission Register",fees:"💳 Fees Collection",due:"⏰ Due & Reminder",idcard:"🪪 ID Card",feescard:"🧾 Fees Card",settings:"⚙️ Settings",institution:"🏛️ Institution Management",myfees:"💳 My Fees"};
+  const titles={dashboard:"🏠 Dashboard",students:"👥 Students",admission:"📖 Admission Register",fees:"💳 Fees Collection",due:"⏰ Due & Reminder",idcard:"🪪 ID Card",feescard:"🧾 Fees Card",settings:"⚙️ Settings",institution:"🏛️ Institution Management",myfees:"💳 My Fees"};
   document.getElementById("pageTitle").textContent=titles[page]||"Dashboard";
   const v=document.getElementById("view");
   if(page==="dashboard") v.innerHTML=viewDashboard();
+  else if(page==="students") v.innerHTML=viewStudents();
   else if(page==="admission") v.innerHTML=viewAdmission();
   else if(page==="fees") v.innerHTML=viewFees();
   else if(page==="due") v.innerHTML=viewDue();
@@ -1410,11 +1422,6 @@ function viewDashboard(){
     <div class="card stat"><div class="muted">Monthly Income (${monthLabel(m)})</div><div class="big">${money(monthlyIncome(m))}</div></div>
     <div class="card stat"><div class="muted">Total Income (All Time)</div><div class="big">${money(totalIncome())}</div></div>
   </div>
-  <div style="height:16px"></div>
-  <section class="card" style="border:2px solid var(--gold)"><h3>🛟 Student Recover — হারানো student ফিরিয়ে আনুন</h3>
-    <p class="muted">App খুললেই <b>auto-recover</b> হয় — শুধু এই Madrasa app-এর নিজের backup থেকে student ফিরিয়ে Firebase cloud-এ পাঠিয়ে দেয়, manual backup লাগে না। তবু student না দেখালে নিচের button চাপুন। <b>যে phone-এ student add করা হয়েছিল, সেই phone-এই app খুলতে হবে</b> (একই browser/app, data clear করবেন না)।</p>
-    <button class="btn gold" onclick="recoverStudentNow()">🛟 এখনই Student Recover করুন</button>
-  </section>
   <div style="height:16px"></div>
   <div class="grid g2">
     <section class="card"><h3>📊 Monthly Income — Last 6 Months</h3>
@@ -1458,6 +1465,16 @@ function studentFormHTML(){
   <button class="btn gold" onclick="saveStudent()">${editId?"Save Changes":"Add Admission"}</button>
   ${editId?' <button class="btn ghost" onclick="editId=null;render()">Cancel</button>':""}
   <div id="formMsg" style="margin-top:10px"></div></section>`;
+}
+let studentSearch="";
+function viewStudents(){
+  const q=studentSearch.trim().toLowerCase();
+  const list=DB.students.filter(s=>!q||[s.name,s.guardian,s.phone,s.course,s.cls,s.subject,s.address,s.bloodGroup].join(" ").toLowerCase().includes(q));
+  return `<section class="card"><h3>👥 All Students (${list.length}/${DB.students.length})</h3>
+  <input class="input" placeholder="🔍 Search name / guardian / phone / course / class" value="${esc(studentSearch)}" oninput="studentSearch=this.value;render();const i=document.querySelector('#view input');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+  <div style="height:12px"></div><div class="tableWrap"><table><tr><th>Student</th><th>Guardian</th><th>Phone</th><th>Course/Class</th><th>Monthly Fee</th><th>Due</th></tr>
+  ${list.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.guardian)+'</td><td>'+esc(s.phone)+'</td><td>'+esc(s.course)+' / '+esc(s.cls)+'</td><td>'+money(s.monthlyFee)+'</td><td><b>'+money(dueFor(s,thisMonth()))+'</b></td></tr>').join("")||'<tr><td colspan="6">No student found.</td></tr>'}
+  </table></div></section>`;
 }
 function viewAdmission(){
   return studentFormHTML()+`<div style="height:16px"></div>
@@ -1587,29 +1604,13 @@ function deletePayment(id){
 }
 
 const DEFAULT_REMINDER_TEMPLATE=[
-"🌙 আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহি ওয়া বারাকাতুহু",
-"",
-"সম্মানিত অভিভাবক {guardian},",
-"আশা করি আল্লাহর রহমতে আপনারা ভালো আছেন।",
-"",
-"🕌 {institution} থেকে বিনীতভাবে জানানো হচ্ছে যে, আপনার সন্তান *{student}* ({course} • {class})-এর *{month}* মাসের মাদ্রাসা ফিস বাকি রয়েছে।",
-"",
-"🧾 মাসিক ফিস: {fee}",
-"✅ পরিশোধ হয়েছে: {paid}",
-"⏰ *বাকি (Due): {due}*",
-"",
-"অনুগ্রহ করে যত দ্রুত সম্ভব বাকি ফিসটি পরিশোধ করে আমাদের সহযোগিতা করুন। আপনার সহযোগিতায়ই আমাদের শিক্ষার্থীদের পড়াশোনা সুন্দরভাবে এগিয়ে চলেছে।",
-"",
-"কোনো অসুবিধা থাকলে অনুগ্রহ করে আমাদের জানাবেন, ইনশাআল্লাহ আমরা পাশে থাকবো।",
-"",
-"যোগাযোগ: {phone}",
-"{address}",
-"",
-"জাযাকুমুল্লাহু খাইরান। 🤲",
-"— {institution}"
+"আসসালামু আলাইকুম, সম্মানিত অভিভাবক {guardian},",
+"*{student}* ({course} • {class})-এর *{month}* মাসের ফিস বাকি: *{due}*",
+"অনুগ্রহ করে দ্রুত পরিশোধ করুন। যোগাযোগ: {phone}",
+"জাযাকুমুল্লাহু খাইরান। — {institution}"
 ].join("\n");
 function reminderText(s, month){
-  const tpl=(DB.settings.reminderTemplate||"").trim()||DEFAULT_REMINDER_TEMPLATE;
+  let tpl=(DB.settings.reminderTemplate||"").trim(); if(!tpl||tpl.indexOf("আশা করি আল্লাহর রহমতে")>=0) tpl=DEFAULT_REMINDER_TEMPLATE;
   const vals={
     guardian:s.guardian||"অভিভাবক", student:s.name||"", course:s.course||"", "class":s.cls||"",
     month:monthLabel(month), fee:money(s.monthlyFee), paid:money(paidFor(s.id,month)),
@@ -1810,7 +1811,7 @@ function idDesignPickerHTML(){
   const modeOptions=Object.keys(ID_SIGN_PROFILES).map(function(m){
     return '<option value="'+m+'"'+(m===mode?" selected":"")+'>'+esc(ID_SIGN_PROFILES[m].title)+'</option>';
   }).join("");
-  return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা curved design থেকে বেছে নিন</h3>'
+  return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা design থেকে বেছে নিন</h3>'
    +'<p class="muted">Upper, middle ও footer — তিন জায়গাতেই curved রঙিন band থাকবে, design অনুযায়ী রঙ বদলাবে।</p>'
    +'<div class="designGrid">'+btns+'</div>'
    +'<h3 style="margin-top:16px">✍️ ID Card-এর ভিতরে কী লিখবেন</h3>'
@@ -1835,7 +1836,7 @@ function idCardHTML(s){
   const designIndex=Math.max(0,Math.min(29,parseInt(DB.settings.idDesign,10)||0));
   const bandText=(designIndex>=6&&designIndex<=8)?"#ffffff":"#12312a"; /* light-bg designs have dark accents */
   const signProf=footerSignProfile();
-  return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]};--idbandText:${bandText}">
+  return `<div class="idCard" style="background:${d[1]};--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]};--idbandText:${bandText}">
     <div class="idHead">${DB.settings.logo?'<img class="idLogo" src="'+DB.settings.logo+'" alt="Logo">':""}<b>${esc(DB.settings.name)}</b>${DB.settings.address?'<small class="idTopLine">📍 '+esc(DB.settings.address)+'</small>':""}<small class="idTopLine">📞 ${esc(institutionPhone())} • ${esc(DB.settings.idTitle||"Student Identity Card")}</small></div>
     ${DB.settings.idUpper?'<div class="idUpper">'+esc(DB.settings.idUpper)+'</div>':""}
     <div class="idName">${esc(s.name)}</div>
@@ -1861,7 +1862,7 @@ function idCardHTML(s){
 }
 function viewIdCard(){
   const s=currentStudent();
-  return pickStudentHTML()+(session.role==="admin"?'<section class="card noPrint"><p class="muted">🎨 ID Card curved design, ভিতরের লেখা ও footer sign (Institution Owner / Teacher / Jimmadar / Founder Director) এখন <b>Institution Management</b>-এ আছে।</p><button class="btn gold" onclick="go(\'institution\')">🏛️ Institution Management খুলুন</button></section><div style="height:16px"></div>':"")+idCardHTML(s)+
+  return pickStudentHTML()+(session.role==="admin"?'<section class="card noPrint"><p class="muted">🎨 ID Card design, ভিতরের লেখা ও footer sign (Institution Owner / Teacher / Jimmadar / Founder Director) এখন <b>Institution Management</b>-এ আছে।</p><button class="btn gold" onclick="go(\'institution\')">🏛️ Institution Management খুলুন</button></section><div style="height:16px"></div>':"")+idCardHTML(s)+
   '<div style="text-align:center;margin-top:16px" class="noPrint"><button class="btn gold" onclick="printHTML(idCardHTML(currentStudent()))">🖨️ Print ID Card (CR80 • 54×85.6mm)</button></div>';
 }
 function feesCardHTML(s){
@@ -2000,7 +2001,7 @@ function viewInstitution(){
   <section class="card"><h3>💬 Fees Reminder — WhatsApp লেখা</h3>
     <p class="muted">Due &amp; Reminder page-এ সবুজ WhatsApp button-এ tap করলেই সরাসরি guardian-এর WhatsApp chat খুলবে, নিচের লেখাটা amount/due সহ ready থাকবে। <b>{guardian} {student} {course} {class} {month} {fee} {paid} {due} {institution} {phone} {address}</b> — এগুলো নিজে নিজে বসে যাবে।</p>
     <label>Reminder লেখা</label>
-    <textarea id="inst_reminder" class="input" rows="14">${esc(st.reminderTemplate||DEFAULT_REMINDER_TEMPLATE)}</textarea>
+    <textarea id="inst_reminder" class="input" rows="6">${esc(st.reminderTemplate||DEFAULT_REMINDER_TEMPLATE)}</textarea>
     <div style="height:12px"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn gold" onclick="saveReminderTemplate()">💾 Reminder Save করুন</button>
@@ -2048,8 +2049,6 @@ function viewSettings(){
     <p class="muted">সব data JSON file হিসেবে download / restore করুন।</p>
     <p class="muted" id="autosaveStatus">${esc(window.__autosaveText||"")}</p>
     <button class="btn gold" onclick="flushSave('manual');alert('Saved ✓ local + backup snapshot + Firebase')">💾 এখনই Save করুন</button>
-    <div style="height:10px"></div>
-    <button class="btn gold" onclick="recoverStudentNow()">🛟 Student Recover (Madrasa Backup + Cloud Push)</button>
     <div style="height:10px"></div>
     <button class="btn ghost" onclick="restoreLocalBackup()">↩ Local Backup Snapshot Restore</button>
     <div style="height:12px"></div>
