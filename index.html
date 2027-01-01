@@ -112,6 +112,16 @@ tr:hover td{background:#f4fbf6}
 .idName{background:var(--idname,linear-gradient(90deg,#d4af37,#f5d76e));color:var(--idnameText,#12312a)}
 .idMatter{white-space:pre-line;text-align:center;padding:0 16px 8px;font-size:14px;line-height:1.55;color:var(--idtext,#fff)}
 .idFoot{text-align:center;padding:0 14px 16px;color:var(--idlabel,#f5d76e)}
+.idUpper{white-space:pre-line;text-align:center;padding:10px 16px 2px;font-size:14px;line-height:1.55;color:var(--idtext,#fff)}
+.idMiddle{white-space:pre-line;text-align:center;padding:0 16px 8px;font-size:14px;line-height:1.55;color:var(--idtext,#fff)}
+.idSignRow{display:flex;justify-content:flex-end;padding:2px 18px 10px}
+.idSignBox{width:170px;text-align:center;color:var(--idtext,#fff)}
+.idSignBox img{display:block;margin:0 auto 2px;max-width:160px;max-height:56px;object-fit:contain;background:rgba(255,255,255,.92);border-radius:8px;padding:2px}
+.idSignLine{border-top:2px solid var(--idaccent,#d4af37);margin-top:34px;padding-top:4px;font-weight:800;font-size:14px;line-height:1.35}
+.idSignBox.hasSign .idSignLine{margin-top:2px}
+.idSignLabel{font-size:12px;color:var(--idsub,#d9f5e7)}
+#signPad{width:100%;max-width:520px;height:150px;background:#fff;border:2px dashed #047857;border-radius:14px;touch-action:none;cursor:crosshair;display:block}
+.signPreview{max-width:260px;max-height:90px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
 .designGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:12px 0}
 .designBtn{border:3px solid transparent;border-radius:14px;padding:8px 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:800;color:#fff;min-height:74px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
 .designBtn.sel{border-color:#f5d76e;outline:3px solid #065f46;transform:scale(1.03)}
@@ -124,7 +134,11 @@ tr:hover td{background:#f4fbf6}
  #printArea .idCard{width:100mm;max-width:100%;max-height:270mm;margin:0 auto;box-shadow:none;transform:none;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #printArea .idBody{padding:12px;gap:12px} #printArea .photo{width:82px;height:98px}
  #printArea .idHead{padding:10px} #printArea .idHead b{font-size:16px} #printArea .idName{font-size:18px;padding:6px}
- #printArea .idBody td{font-size:12px;padding:2px} #printArea .idMatter{font-size:12px}
+ #printArea .idBody td{font-size:12px;padding:2px} #printArea .idMatter,#printArea .idUpper,#printArea .idMiddle{font-size:12px;line-height:1.4}
+ #printArea .idUpper{padding:6px 12px 0} #printArea .idMiddle{padding-bottom:4px}
+ #printArea .idSignRow{padding:0 14px 6px} #printArea .idSignBox{width:140px}
+ #printArea .idSignBox img{max-width:130px;max-height:42px} #printArea .idSignLine{margin-top:24px;font-size:12px}
+ #printArea .idSignBox.hasSign .idSignLine{margin-top:1px} #printArea .idFoot{padding-bottom:10px;font-size:12px}
 }
 .feesCard{background:#fff;border:2px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 18px 35px rgba(0,0,0,.22)}
 .monthGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -299,7 +313,7 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 
 function emptyDB(){
   return {
-    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦"},
+    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idUpper:"",idMiddle:"",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦",idTeacherName:"",idTeacherLabel:"Teacher Signature",idTeacherSign:""},
     students:[], payments:[], reminders:{},
     master:{courses:["Nazera","Hifz","Alim","Fazil","General"],subjects:["Qur'an","Arabic","Urdu","Bengali","English","Mathematics","Science"],years:[String(new Date().getFullYear())],classes:["Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]}
   };
@@ -318,7 +332,9 @@ function normalizeDB(d){
   if(!d.master) d.master=emptyDB().master;
   ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
   d.settings.idDesign=Math.max(0,Math.min(29,parseInt(d.settings.idDesign,10)||0));
-  ["idTitle","idMatter","idFooter"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
+  ["idTitle","idUpper","idMiddle","idMatter","idFooter","idTeacherName","idTeacherLabel","idTeacherSign"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
+  if(!d.settings.idMiddle && d.settings.idMatter) d.settings.idMiddle=d.settings.idMatter; /* migrate old matter to middle */
+  if(d.settings.idTeacherSign && d.settings.idTeacherSign.indexOf("data:image/")!==0) d.settings.idTeacherSign="";
   if(typeof d._updatedAt!=="number") d._updatedAt=0;
   /* Migrate old placeholder / missing config to the real project. */
   try{ const cfg=JSON.parse(d.settings.firebaseConfig||"{}");
@@ -730,6 +746,7 @@ function render(){
   else if(page==="feescard") v.innerHTML=viewFeesCard();
   else if(page==="settings") v.innerHTML=viewSettings();
   else if(page==="myfees") v.innerHTML=viewMyFees();
+  if(page==="idcard" && session.role==="admin") initSignPad();
 }
 
 function viewDashboard(){
@@ -976,10 +993,57 @@ function idDesign(){ return ID_DESIGNS[Math.max(0,Math.min(29,parseInt(DB.settin
 function setIdDesign(i){ DB.settings.idDesign=i; save(); render(); }
 function saveIdMatter(){
   DB.settings.idTitle=document.getElementById("id_title").value.trim()||"Student Identity Card";
-  DB.settings.idMatter=document.getElementById("id_matter").value.trim();
+  DB.settings.idUpper=document.getElementById("id_upper").value.trim();
+  DB.settings.idMiddle=document.getElementById("id_middle").value.trim();
+  DB.settings.idMatter=DB.settings.idMiddle; /* keep old field in sync */
   DB.settings.idFooter=document.getElementById("id_footer").value.trim();
+  DB.settings.idTeacherName=document.getElementById("id_teacher_name").value.trim();
+  DB.settings.idTeacherLabel=document.getElementById("id_teacher_label").value.trim()||"Teacher Signature";
   save(); render(); alert("ID Card design ও লেখা save হয়েছে ✓");
 }
+let signPadDirty=false;
+function initSignPad(){
+  const c=document.getElementById("signPad"); if(!c) return;
+  const ctx=c.getContext("2d"); ctx.lineWidth=3; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#111827";
+  signPadDirty=false; let drawing=false,last=null;
+  function pos(e){ const r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}; }
+  c.onpointerdown=function(e){ e.preventDefault(); c.setPointerCapture(e.pointerId); drawing=true; last=pos(e); };
+  c.onpointermove=function(e){ if(!drawing) return; e.preventDefault(); const p=pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p; signPadDirty=true; };
+  c.onpointerup=c.onpointercancel=function(){ drawing=false; last=null; };
+}
+function clearSignPad(){ const c=document.getElementById("signPad"); if(c) c.getContext("2d").clearRect(0,0,c.width,c.height); signPadDirty=false; }
+function useDrawnSign(){
+  const c=document.getElementById("signPad");
+  if(!c||!signPadDirty){ alert("আগে box-এ teacher sign আঁকুন।"); return; }
+  /* trim to drawn area so sign prints large/clear */
+  const ctx=c.getContext("2d"), img=ctx.getImageData(0,0,c.width,c.height), d=img.data;
+  let minX=c.width,minY=c.height,maxX=0,maxY=0;
+  for(let y=0;y<c.height;y++) for(let x=0;x<c.width;x++){ if(d[(y*c.width+x)*4+3]>10){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  const pad=8, out=document.createElement("canvas");
+  out.width=Math.max(1,maxX-minX+1+pad*2); out.height=Math.max(1,maxY-minY+1+pad*2);
+  out.getContext("2d").drawImage(c,minX-pad,minY-pad,out.width,out.height,0,0,out.width,out.height);
+  DB.settings.idTeacherSign=out.toDataURL("image/png");
+  save(); render(); alert("Teacher sign save হয়েছে ✓");
+}
+function uploadTeacherSign(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  if(file.type.indexOf("image/")!==0||file.size>3*1024*1024){ alert("Sign image হতে হবে এবং 3MB-এর মধ্যে।"); input.value=""; return; }
+  const r=new FileReader();
+  r.onload=function(){ const im=new Image();
+    im.onload=function(){
+      const scale=Math.min(1,600/im.width,240/im.height), out=document.createElement("canvas");
+      out.width=Math.max(1,Math.round(im.width*scale)); out.height=Math.max(1,Math.round(im.height*scale));
+      out.getContext("2d").drawImage(im,0,0,out.width,out.height);
+      DB.settings.idTeacherSign=out.toDataURL("image/png"); save(); render(); alert("Teacher sign upload ও save হয়েছে ✓");
+    };
+    im.onerror=function(){ alert("Sign image পড়া যায়নি — অন্য image দিন।"); };
+    im.src=r.result;
+  };
+  r.onerror=function(){ alert("Sign image পড়া যায়নি — আবার select করুন।"); };
+  r.readAsDataURL(file);
+}
+function removeTeacherSign(){ if(!confirm("Teacher sign মুছে ফেলবেন?")) return; DB.settings.idTeacherSign=""; save(); render(); }
 function idDesignPickerHTML(){
   if(session.role!=="admin") return "";
   const cur=parseInt(DB.settings.idDesign,10)||0;
@@ -988,17 +1052,28 @@ function idDesignPickerHTML(){
   }).join("");
   return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা design থেকে বেছে নিন</h3>'
    +'<div class="designGrid">'+btns+'</div>'
+   +'<h3 style="margin-top:16px">✍️ ID Card-এর ভিতরে কী লিখবেন</h3>'
    +'<label>Card Title / শিরোনাম</label><input id="id_title" class="input" value="'+esc(DB.settings.idTitle||"")+'" placeholder="Student Identity Card">'
-   +'<label style="margin-top:10px">নিজের লেখা / Matter যোগ করুন (address, phone, notice — যা খুশি)</label>'
-   +'<textarea id="id_matter" class="input" rows="4" placeholder="যেমন:&#10;Baruipur, South 24 Parganas&#10;Phone: 9062340275&#10;কার্ডটি পেলে মাদ্রাসায় ফেরত দিন">'+esc(DB.settings.idMatter||"")+'</textarea>'
-   +'<label style="margin-top:10px">নিচের লেখা / Footer</label><input id="id_footer" class="input" value="'+esc(DB.settings.idFooter||"")+'" placeholder="✦ Ilm • Iman • Akhlaq ✦">'
-   +'<div style="margin-top:12px"><button class="btn gold" onclick="saveIdMatter()">💾 Design ও লেখা Save করুন</button></div></section><div style="height:16px"></div>';
+   +'<label style="margin-top:10px">⬆️ Upper Portion / উপরের লেখা (নামের আগে)</label>'
+   +'<textarea id="id_upper" class="input" rows="3" placeholder="যেমন:&#10;بسم الله الرحمن الرحيم&#10;Baruipur, South 24 Parganas • Phone: 9062340275">'+esc(DB.settings.idUpper||"")+'</textarea>'
+   +'<label style="margin-top:10px">↔️ Middle Option / মাঝের লেখা (student তথ্যের নিচে)</label>'
+   +'<textarea id="id_middle" class="input" rows="4" placeholder="যেমন:&#10;কার্ডটি পেলে মাদ্রাসায় ফেরত দিন&#10;Valid for Academic Year 2027">'+esc(DB.settings.idMiddle||DB.settings.idMatter||"")+'</textarea>'
+   +'<label style="margin-top:10px">⬇️ Footer Option / নিচের লেখা</label><input id="id_footer" class="input" value="'+esc(DB.settings.idFooter||"")+'" placeholder="✦ Ilm • Iman • Akhlaq ✦">'
+   +'<h3 style="margin-top:18px">🖊️ Teacher Sign</h3>'
+   +'<label>Teacher-এর নাম</label><input id="id_teacher_name" class="input" value="'+esc(DB.settings.idTeacherName||"")+'" placeholder="যেমন: Md. Abdul Karim">'
+   +'<label style="margin-top:10px">Sign-এর নিচের লেখা</label><input id="id_teacher_label" class="input" value="'+esc(DB.settings.idTeacherLabel||"Teacher Signature")+'" placeholder="Teacher Signature">'
+   +(DB.settings.idTeacherSign?'<div style="margin-top:12px"><div class="muted">বর্তমান sign:</div><img class="signPreview" src="'+DB.settings.idTeacherSign+'" alt="Teacher sign"><br><button type="button" class="btn small" style="margin-top:8px" onclick="removeTeacherSign()">🗑️ Sign মুছুন</button></div>':"")
+   +'<label style="margin-top:12px">Sign-এর ছবি Upload করুন</label><input type="file" accept="image/*" class="input" onchange="uploadTeacherSign(this)">'
+   +'<label style="margin-top:12px">অথবা এখানে আঙুল/mouse দিয়ে Sign আঁকুন</label><canvas id="signPad" width="520" height="150"></canvas>'
+   +'<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" onclick="clearSignPad()">🧹 আঁকা মুছুন</button><button type="button" class="btn" onclick="useDrawnSign()">✅ এই Sign ব্যবহার করুন</button></div>'
+   +'<div style="margin-top:14px"><button class="btn gold" onclick="saveIdMatter()">💾 Design ও সব লেখা Save করুন</button></div></section><div style="height:16px"></div>';
 }
 function idCardHTML(s){
   if(!s) return '<section class="card">No student. আগে Admission Register থেকে student add করুন।</section>';
   const d=idDesign();
   return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
     <div class="idHead"><b>${esc(DB.settings.name)}</b><small>${esc(DB.settings.idTitle||"Student Identity Card")} ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
+    ${DB.settings.idUpper?'<div class="idUpper">'+esc(DB.settings.idUpper)+'</div>':""}
     <div class="idName">${esc(s.name)}</div>
     <div class="idBody">
       <div class="photo">${s.photo?'<img src="'+s.photo+'" alt="">':"🎓"}</div>
@@ -1012,8 +1087,9 @@ function idCardHTML(s){
         <tr><td>Address</td><td>${esc(s.address)}</td></tr>
       </table>
     </div>
-    ${DB.settings.idMatter?'<div class="idMatter">'+esc(DB.settings.idMatter)+'</div>':""}
+    ${(DB.settings.idMiddle||DB.settings.idMatter)?'<div class="idMiddle">'+esc(DB.settings.idMiddle||DB.settings.idMatter)+'</div>':""}
     ${DB.settings.address?'<div class="idMatter">'+esc(DB.settings.address)+'</div>':""}
+    ${(DB.settings.idTeacherSign||DB.settings.idTeacherName)?'<div class="idSignRow"><div class="idSignBox'+(DB.settings.idTeacherSign?" hasSign":"")+'">'+(DB.settings.idTeacherSign?'<img src="'+DB.settings.idTeacherSign+'" alt="Teacher sign">':"")+'<div class="idSignLine">'+esc(DB.settings.idTeacherName||"")+'</div><div class="idSignLabel">'+esc(DB.settings.idTeacherLabel||"Teacher Signature")+'</div></div></div>':""}
     <div class="idFoot">${esc(DB.settings.idFooter||"")}</div>
   </div>`;
 }
