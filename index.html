@@ -67,7 +67,13 @@ label{font-size:13px;font-weight:700;color:var(--emerald);display:block;margin:0
 /* App */
 #app{display:none;position:relative;z-index:1}
 .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:sticky;top:0;z-index:5}.nav{display:flex;overflow-x:auto}.nav button{white-space:nowrap}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;bottom:0;width:min(82vw,300px);z-index:10002;transform:translateX(-105%);transition:transform .25s;overflow-y:auto}.side.open{transform:none}.nav{display:grid}.nav button{white-space:normal}}
+#menuBtn{display:none}.sideClose{display:none}
+@media(max-width:860px){#menuBtn{display:inline-flex}.sideClose{display:block;float:right}}
+#sideOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10001}
+#sideOverlay.show{display:block}
+.masterList{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.chip{background:#e7f6ee;border:1px solid var(--line);border-radius:999px;padding:5px 8px 5px 11px;font-size:13px;font-weight:700;color:var(--emerald)}.chip button{border:0;background:#fee2e2;color:#991b1b;border-radius:50%;cursor:pointer;font-weight:900}
+.addRow{display:flex;gap:7px}.addRow input{flex:1}
 .side{background:linear-gradient(180deg,#04352a,#065f46);color:#fff;padding:18px 14px;border-right:2px solid rgba(212,175,55,.7);box-shadow:12px 0 30px rgba(0,0,0,.3)}
 .side .logo{margin:0 auto 10px}.side h2{text-align:center;font-size:17px;line-height:1.35;margin:0 0 4px}.side p{text-align:center;color:#cdeedd;font-size:13px;margin:0 0 16px}
 .nav{display:grid;gap:8px}
@@ -181,7 +187,8 @@ tr:hover td{background:#f4fbf6}
 <!-- ============ INSIDE APP ============ -->
 <div id="app">
   <div class="shell">
-    <aside class="side">
+    <div id="sideOverlay" onclick="closeSideMenu()"></div>
+    <aside class="side" id="sideMenu"><button class="btn small gold sideClose" onclick="closeSideMenu()">✕</button>
       <div class="logo">MADRASA<br>TALIMUL<br>ISLAM</div>
       <h2>MADRASA TALIMUL ISLAM<br>WELFARE TRUST</h2>
       <p id="whoami">—</p>
@@ -191,7 +198,7 @@ tr:hover td{background:#f4fbf6}
     </aside>
     <main class="main">
       <div class="mainHead">
-        <h2 id="pageTitle">Dashboard</h2>
+        <div style="display:flex;align-items:center;gap:10px"><button id="menuBtn" class="btn gold" onclick="openSideMenu()">☰ Menu</button><h2 id="pageTitle">Dashboard</h2></div>
         <div id="headInfo" style="color:#e7fff3"></div>
       </div>
       <div id="view"></div>
@@ -235,7 +242,8 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 function emptyDB(){
   return {
     settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG_PLACEHOLDER,null,2)},
-    students:[], payments:[], reminders:{}
+    students:[], payments:[], reminders:{},
+    master:{courses:["Nazera","Hifz","Alim","Fazil","General"],subjects:["Qur'an","Arabic","Urdu","Bengali","English","Mathematics","Science"],years:[String(new Date().getFullYear())],classes:["Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]}
   };
 }
 let DB;
@@ -245,6 +253,8 @@ if(!DB.settings) DB = emptyDB();
 if(!Array.isArray(DB.students)) DB.students=[];
 if(!Array.isArray(DB.payments)) DB.payments=[];
 if(!DB.reminders) DB.reminders={};
+if(!DB.master) DB.master=emptyDB().master;
+["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(DB.master[k])||!DB.master[k].length) DB.master[k]=emptyDB().master[k]; });
 (function(){ const ids=DB.students.filter(x=>x.sample).map(x=>x.id);
   if(ids.length||DB.payments.some(x=>x.sample)){
     DB.students=DB.students.filter(x=>!x.sample);
@@ -252,6 +262,12 @@ if(!DB.reminders) DB.reminders={};
     try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }catch(e){}
   } })();
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+function openSideMenu(){document.getElementById("sideMenu").classList.add("open");document.getElementById("sideOverlay").classList.add("show");}
+function closeSideMenu(){var m=document.getElementById("sideMenu");if(m)m.classList.remove("open");var o=document.getElementById("sideOverlay");if(o)o.classList.remove("show");}
+function masterOptions(key,sel){var list=DB.master[key].slice();if(sel&&!list.includes(sel))list.push(sel);return list.map(function(x){return '<option value="'+esc(x)+'" '+(x===sel?"selected":"")+'>'+esc(x)+'</option>';}).join("");}
+function addMaster(key,inputId){var el=inputId?document.getElementById(inputId):null;var v=el?el.value.trim():prompt("New "+key.slice(0,-1)+" name:");if(!v)return;v=v.trim();if(!DB.master[key].some(function(x){return x.toLowerCase()===v.toLowerCase();}))DB.master[key].push(v);save();var map={courses:"f_course",subjects:"f_subject",classes:"f_cls",years:"f_year"};var sel=document.getElementById(map[key]);if(sel&&!inputId){sel.innerHTML=masterOptions(key,v);sel.value=v;}else render();}
+function removeMaster(key,val){if(!confirm("Remove \""+val+"\" from list? Existing students will keep it."))return;DB.master[key]=DB.master[key].filter(function(x){return x!==val;});save();render();}
+function masterManager(key,label,icon){return '<div><label>'+icon+' '+label+'</label><div class="masterList">'+DB.master[key].map(function(x){return '<span class="chip">'+esc(x)+' <button title="Remove" onclick="removeMaster(\''+key+'\',\''+esc(x).replace(/'/g,"\\'")+'\')">×</button></span>';}).join("")+'</div><div class="addRow"><input id="new_'+key+'" class="input" placeholder="New '+label.toLowerCase()+'..."><button class="btn small gold" onclick="addMaster(\''+key+'\',\'new_'+key+'\')">＋ Add</button></div></div>';}
 
 /* ---------- calculations ---------- */
 function paidFor(studentId, month){
@@ -323,7 +339,7 @@ function renderNav(){
     return '<button class="'+(page===it[0]?"on":"")+'" onclick="go(\''+it[0]+'\')">'+it[1]+'</button>';
   }).join("");
 }
-function go(p){ page=p; renderNav(); render(); window.scrollTo(0,0); }
+function go(p){ page=p; closeSideMenu(); renderNav(); render(); window.scrollTo(0,0); }
 
 /* ---------- views ---------- */
 function render(){
@@ -382,9 +398,10 @@ function studentFormHTML(){
     <div><label>Guardian Name</label><input id="f_guardian" class="input" value="${esc(s.guardian||"")}"></div>
     <div><label>Phone (Student Login) *</label><input id="f_phone" class="input" inputmode="tel" value="${esc(s.phone||"")}"></div>
     <div><label>Date of Birth DDMMYYYY (Login) *</label><input id="f_dob" class="input" inputmode="numeric" placeholder="15032016" value="${esc(s.dob||"")}"></div>
-    <div><label>Course</label><select id="f_course" class="input">
-      ${["Nazera","Hifz","Alim","Fazil","General"].map(c=>'<option '+(s.course===c?"selected":"")+'>'+c+'</option>').join("")}</select></div>
-    <div><label>Class</label><input id="f_cls" class="input" placeholder="Class 4" value="${esc(s.cls||"")}"></div>
+    <div><label>Course</label><div class="addRow"><select id="f_course" class="input">${masterOptions("courses",s.course)}</select><button type="button" class="btn small gold" onclick="addMaster('courses')">＋</button></div></div>
+    <div><label>Subject</label><div class="addRow"><select id="f_subject" class="input">${masterOptions("subjects",s.subject)}</select><button type="button" class="btn small gold" onclick="addMaster('subjects')">＋</button></div></div>
+    <div><label>Class</label><div class="addRow"><select id="f_cls" class="input">${masterOptions("classes",s.cls)}</select><button type="button" class="btn small gold" onclick="addMaster('classes')">＋</button></div></div>
+    <div><label>Year</label><div class="addRow"><select id="f_year" class="input">${masterOptions("years",s.year||String(new Date().getFullYear()))}</select><button type="button" class="btn small gold" onclick="addMaster('years')">＋</button></div></div>
     <div><label>Admission Date</label><input id="f_admissionDate" type="date" class="input" value="${esc(s.admissionDate||todayISO())}"></div>
     <div><label>Monthly Fee ₹</label><input id="f_monthlyFee" type="number" min="0" class="input" value="${esc(s.monthlyFee==null?500:s.monthlyFee)}"></div>
     <div><label>Admission Fee ₹</label><input id="f_admissionFee" type="number" min="0" class="input" value="${esc(s.admissionFee==null?1000:s.admissionFee)}"></div>
@@ -406,7 +423,7 @@ function registerTable(list){
   const m=thisMonth();
   return '<div class="tableWrap"><table><tr><th>Student</th><th>Guardian / Phone</th><th>Course</th><th>DOB</th><th>Fee</th><th>This Month</th><th>Action</th></tr>'+
   (list.map(s=>'<tr><td><b>'+esc(s.name)+'</b>'+'<br><span class="muted">'+esc(s.address)+'</span></td>'+
-    '<td>'+esc(s.guardian)+'<br>'+esc(s.phone)+'</td><td>'+esc(s.course)+'<br>'+esc(s.cls)+'</td><td>'+dobDisplay(s.dob)+'</td>'+
+    '<td>'+esc(s.guardian)+'<br>'+esc(s.phone)+'</td><td>'+esc(s.course)+'<br>'+esc(s.cls)+(s.subject?'<br>'+esc(s.subject):'')+(s.year?' • '+esc(s.year):'')+'</td><td>'+dobDisplay(s.dob)+'</td>'+
     '<td>'+money(s.monthlyFee)+'/mo</td><td>'+statusBadge(s,m)+'</td>'+
     '<td style="white-space:nowrap"><button class="btn small ghost" onclick="editStudent(\''+s.id+'\')">Edit</button> '+
     '<button class="btn small" onclick="selectedStudentId=\''+s.id+'\';go(\'idcard\')">ID</button> '+
@@ -429,7 +446,7 @@ function deleteStudent(id){
 function saveStudent(){
   const get=id=>document.getElementById(id).value.trim();
   const data={name:get("f_name"),guardian:get("f_guardian"),phone:normPhone(get("f_phone")),dob:normDob(get("f_dob")),
-    course:get("f_course"),cls:get("f_cls"),admissionDate:get("f_admissionDate"),
+    course:get("f_course"),subject:get("f_subject"),cls:get("f_cls"),year:get("f_year"),admissionDate:get("f_admissionDate"),
     monthlyFee:Number(get("f_monthlyFee")||0),admissionFee:Number(get("f_admissionFee")||0),address:get("f_address")};
   const msg=document.getElementById("formMsg");
   if(!data.name || data.phone.length!==10 || data.dob.length!==8){
@@ -548,7 +565,7 @@ function idCardHTML(s){
       <div class="photo">${s.photo?'<img src="'+s.photo+'" alt="">':"🎓"}</div>
       <table>
         <tr><td>Course</td><td>${esc(s.course)}</td></tr>
-        <tr><td>Class</td><td>${esc(s.cls)}</td></tr>
+        <tr><td>Class</td><td>${esc(s.cls)}${s.year?" • "+esc(s.year):""}</td></tr>${s.subject?'<tr><td>Subject</td><td>'+esc(s.subject)+'</td></tr>':""}
         <tr><td>Guardian</td><td>${esc(s.guardian)}</td></tr>
         <tr><td>Phone</td><td>${esc(s.phone)}</td></tr>
         <tr><td>Date of Birth</td><td>${dobDisplay(s.dob)}</td></tr>
@@ -632,6 +649,15 @@ function viewSettings(){
     <div style="height:12px"></div><button class="btn" onclick="saveFirebase()">Save Firebase Config</button>
     <div id="fbMsg" style="margin-top:10px"></div>
   </section>
+  <section class="card"><h3>🗂️ Course / Subject / Year / Class</h3>
+    <p class="muted">নিজে manually add/remove করুন — Admission form-এ সঙ্গে সঙ্গে option আসবে এবং save থাকবে।</p>
+    <div class="grid" style="gap:16px">
+      ${masterManager("courses","Courses","📚")}
+      ${masterManager("subjects","Subjects","📖")}
+      ${masterManager("classes","Classes","🏫")}
+      ${masterManager("years","Years","📅")}
+    </div>
+  </section>
   <section class="card"><h3>💾 Backup</h3>
     <p class="muted">সব data JSON file হিসেবে download / restore করুন।</p>
     <button class="btn" onclick="exportBackup()">⬇ Export Backup</button>
@@ -675,7 +701,7 @@ function importBackup(){
     try{ const data=JSON.parse(r.result);
       if(!data.settings||!Array.isArray(data.students)||!Array.isArray(data.payments)) throw new Error("bad");
       if(!confirm("Import করলে বর্তমান data replace হবে। Continue?")) return;
-      DB=data; save(); render(); alert("Backup imported.");
+      DB=data; if(!DB.master)DB.master=emptyDB().master; save(); render(); alert("Backup imported.");
     }catch(e){ alert("এই file-টা ঠিক backup নয়।"); }
   };
   r.readAsText(f);
