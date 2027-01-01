@@ -223,6 +223,43 @@ tr:hover td{background:#f4fbf6}
  #printArea .idSignLabel{font-size:6pt}
  #printArea .idFoot{padding:0 2mm 2mm;font-size:6.5pt}
 }
+/* Curved ID design: wave header, curved upper/middle ribbons,
+   curved footer band carrying Teacher/Jimmadar/Founder sign. */
+.idCard{position:relative}
+.idHead{position:relative;border-bottom:0;border-radius:0 0 50% 50%/0 0 22px 22px;
+ background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(0,0,0,.24) 72%);
+ box-shadow:0 3px 0 var(--idaccent,#d4af37),0 10px 18px rgba(0,0,0,.22);padding-bottom:13px}
+.idUpper,.idMiddle{margin-left:10px;margin-right:10px;text-align:center;font-weight:700;
+ color:var(--idbandText,#12312a);
+ background:linear-gradient(90deg,var(--idaccent,#d4af37),var(--idlabel,#f5d76e) 52%,var(--idaccent,#d4af37));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 5px rgba(0,0,0,.18),0 5px 12px rgba(0,0,0,.22)}
+.idUpper{margin-top:7px;padding:5px 12px 6px;border-radius:999px 999px 999px 999px/24px 24px 24px 24px}
+.idName{margin:7px 12px 0;border-radius:999px;color:var(--idbandText,#12312a);
+ background:linear-gradient(90deg,var(--idaccent,#d4af37),var(--idlabel,#f5d76e) 52%,var(--idaccent,#d4af37));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 6px 14px rgba(0,0,0,.25)}
+.idMiddle{margin-top:1px;margin-bottom:6px;padding:5px 12px 6px;
+ border-radius:18px 18px 28px 28px/12px 12px 30px 30px}
+.idFooterCurve{flex:none;margin-top:auto;padding:8px 12px 9px;text-align:center;
+ color:var(--idbandText,#12312a);border-top:2px solid var(--idaccent,#d4af37);
+ border-radius:50% 50% 0 0/20px 20px 0 0;
+ background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(0,0,0,.08)),
+   linear-gradient(90deg,var(--idaccent,#d4af37),var(--idlabel,#f5d76e) 52%,var(--idaccent,#d4af37));
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 -8px 18px rgba(0,0,0,.2)}
+.idFooterCurve .idSignRow{justify-content:flex-end;padding:0 2px 3px}
+.idFooterCurve .idSignBox{color:var(--idbandText,#12312a)}
+.idFooterCurve .idSignLine{border-top-color:var(--idbandText,#12312a)}
+.idFooterCurve .idSignLabel{color:var(--idbandText,#12312a);opacity:.82;font-weight:700}
+.idFooterCurve .idFoot{padding:1px 4px 0;color:var(--idbandText,#12312a);font-weight:800}
+.designBtn{border-radius:18px 18px 30px 30px/14px 14px 34px 34px}
+@media print{
+ #printArea .idHead{border-radius:0 0 50% 50%/0 0 4mm 4mm;padding-bottom:2.6mm}
+ #printArea .idUpper{margin:1.2mm 1.8mm 0;padding:.9mm 2mm 1mm}
+ #printArea .idName{margin:1.2mm 2mm 0}
+ #printArea .idMiddle{margin:0 1.8mm 1mm;padding:.9mm 2mm 1mm}
+ #printArea .idFooterCurve{padding:1.5mm 2mm 1.8mm;border-radius:50% 50% 0 0/3.5mm 3.5mm 0 0}
+ #printArea .idFooterCurve .idSignRow{padding:0 .4mm .6mm}
+ #printArea .idFooterCurve .idFoot{padding:0 .5mm}
+}
 </style>
 </head>
 <body>
@@ -318,6 +355,12 @@ const FIREBASE_CONFIG = {
 const LS_KEY = "madrasa_talimul_islam_v1";
 const SESSION_KEY = "madrasa_talimul_islam_session_v1";
 const BACKUP_KEY = "madrasa_talimul_islam_backups_v1";
+/* PRIVACY: this app shares the github.io origin with other apps.
+   Recovery may read ONLY these two Madrasa-owned keys — never scan
+   every localStorage/sessionStorage key on the origin. */
+const MADRASA_RECOVER_KEYS = [LS_KEY, BACKUP_KEY];
+const PRIVACY_PURGE_VERSION = 1;
+let lastPrivacyPurge = {students:0, payments:0, at:0};
 const AUTOSAVE_MS = 10*60*1000; /* auto-save every 10 minutes */
 let lastPushedUpdatedAt=0, lastKnownRemoteAt=0, knownRemoteCount=0;
 let lastSnapshotAt=0, snapshotTimer=null, fbAuthRetryTimer=null, fbAuthRetries=0;
@@ -363,22 +406,117 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 
 function emptyDB(){
   return {
-    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idUpper:"",idMiddle:"",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦",idTeacherName:"",idTeacherLabel:"Teacher Signature",idTeacherSign:"",logo:"",logoUpdatedAt:0,aboutBn:"",aboutEn:"",reminderTemplate:""},
+    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idUpper:"",idMiddle:"",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦",idSignMode:"teacher",idTeacherName:"",idTeacherLabel:"Teacher Signature",idTeacherSign:"",idJimmadarName:"",idJimmadarLabel:"Jimmadar",idJimmadarSign:"",idFounderName:"Mahamudul Hasan Asif",idFounderLabel:"Founder Director",idFounderSign:"",logo:"",logoUpdatedAt:0,aboutBn:"",aboutEn:"",reminderTemplate:"",privacyPurgeVersion:PRIVACY_PURGE_VERSION},
     students:[], payments:[], reminders:{},
     tombstones:{students:{},payments:{},master:{courses:{},subjects:{},years:{},classes:{}}},
     masterAdded:{courses:{},subjects:{},years:{},classes:{}},
     master:{courses:["Nazera","Hifz","Alim","Fazil","General"],subjects:["Qur'an","Arabic","Urdu","Bengali","English","Mathematics","Science"],years:[String(new Date().getFullYear())],classes:["Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]}
   };
 }
+/* ============================================================
+   PRIVACY PURGE — imported Al Ameen records
+   An earlier auto-recover scanned every storage key on the shared
+   github.io origin and union-merged another institution's students
+   into this Madrasa database (local + Firestore main/backup).
+   Every copy that enters normalizeDB() — local, backup snapshot,
+   cloud main, cloud backup, import, recover candidate — is purged:
+   foreign students/payments are removed AND tombstoned, so an old
+   phone or old cloud copy can never resurrect them. Genuine Madrasa
+   records (created by this app's admission form: course/subject/
+   cls/year/admissionFee) are kept.
+   ============================================================ */
+function hasField(x,k){ return !!x && Object.prototype.hasOwnProperty.call(x,k) && x[k]!=null && x[k]!==""; }
+function isAlAmeenAdmissionValue(v){
+  /* AEH-2026-0039, AAEH/2026/VIII/0001 and similar admission formats */
+  return /(?:^|[^A-Z0-9])A{1,2}EH(?:[-/ ]?\d|[-/ ])/i.test(String(v==null?"":v));
+}
+function shallowTextValues(x){
+  const out=[];
+  if(x && typeof x==="object") Object.keys(x).forEach(function(k){
+    const v=x[k];
+    if(typeof v==="string" || typeof v==="number") out.push(String(v));
+  });
+  return out;
+}
+function isImportedAlAmeenStudent(x){
+  if(!x || typeof x!=="object") return false;
+  /* Strong identifiers: Al Ameen admission format anywhere shallow,
+     or an explicit Al Ameen institution/school marker. This app's
+     own admission form never creates an admission number. */
+  const admissionFields=["admissionNo","admissionNumber","admission_no","regNo","registrationNo","registrationNumber","studentCode","code","id"];
+  for(let i=0;i<admissionFields.length;i++)
+    if(hasField(x,admissionFields[i]) && isAlAmeenAdmissionValue(x[admissionFields[i]])) return true;
+  if(shallowTextValues(x).some(isAlAmeenAdmissionValue)) return true;
+  const institutionText=[x.institution,x.institutionName,x.school,x.schoolName,x.branch].join(" ");
+  if(/al[\s-]*ameen/i.test(institutionText)) return true;
+  if(hasField(x,"admissionNo")||hasField(x,"admissionNumber")||hasField(x,"admission_no")||
+     hasField(x,"regNo")||hasField(x,"registrationNo")||hasField(x,"registrationNumber")) return true;
+  /* Genuine Madrasa schema wins over weaker foreign-looking fields:
+     the admission form always saves course + cls (+ subject/year). */
+  const genuineMadrasa = hasField(x,"course") && hasField(x,"cls");
+  if(genuineMadrasa) return false;
+  /* Foreign schema: Al Ameen-style class/section/mobile fields.
+     This app uses cls (not class), phone (not mobile/guardianMobile)
+     and has no section/batch/roll/gender/status fields. */
+  let score=0;
+  if(hasField(x,"class")||hasField(x,"className")||hasField(x,"standard")) score+=2;
+  if(hasField(x,"section")||hasField(x,"batch")) score+=1;
+  if(hasField(x,"mobile")||hasField(x,"studentMobile")||hasField(x,"guardianMobile")||
+     hasField(x,"guardianPhone")||hasField(x,"parentPhone")||hasField(x,"whatsapp")) score+=1;
+  if(hasField(x,"roll")||hasField(x,"rollNo")||hasField(x,"gender")||hasField(x,"status")||
+     hasField(x,"school")||hasField(x,"feeType")||hasField(x,"transport")) score+=1;
+  const classValue=String(x.class||x.className||x.standard||x.cls||"").trim();
+  const romanClass=/^(?:class\s*)?(?:V|VI|VII|VIII|IX|X|XI|XII)$/i.test(classValue);
+  if(romanClass && !hasField(x,"course") && !hasField(x,"subject") && !hasField(x,"year")) score+=2;
+  if(score>=2) return true;
+  /* Non-Madrasa id shape (this app's uid() is S<base36>) plus any
+     foreign schema field is also imported data. */
+  if(x.id && !/^S[a-z0-9]+$/i.test(String(x.id)) && score>=1) return true;
+  return false;
+}
+function isImportedAlAmeenPayment(p, foreignStudentIds){
+  if(!p || typeof p!=="object") return false;
+  if(foreignStudentIds && foreignStudentIds[String(p.studentId)]) return true;
+  if(shallowTextValues(p).some(isAlAmeenAdmissionValue)) return true;
+  /* This app's payments are {id,studentId,month,amount,date,method,note}.
+     Receipt/fee-type/mode fields belong to the other system. */
+  if(hasField(p,"receiptNo")||hasField(p,"receiptNumber")||hasField(p,"feeType")||
+     hasField(p,"mode")||hasField(p,"admissionNo")||hasField(p,"class")||hasField(p,"section")) return true;
+  return false;
+}
+function containsImportedRecords(raw){
+  if(!raw || typeof raw!=="object") return false;
+  const students=Array.isArray(raw.students)?raw.students:[];
+  const foreignIds={};
+  students.forEach(function(x){ if(x&&x.id&&isImportedAlAmeenStudent(x)) foreignIds[String(x.id)]=1; });
+  if(Object.keys(foreignIds).length) return true;
+  const payments=Array.isArray(raw.payments)?raw.payments:[];
+  return payments.some(function(p){ return isImportedAlAmeenPayment(p,foreignIds); });
+}
+function pickFields(x, fields){
+  const out={};
+  fields.forEach(function(k){ if(x && Object.prototype.hasOwnProperty.call(x,k)) out[k]=x[k]; });
+  return out;
+}
+const MADRASA_STUDENT_FIELDS=["id","name","guardian","phone","dob","course","subject","cls","year","admissionDate","monthlyFee","admissionFee","address","photo","_updatedAt","sample"];
+const MADRASA_PAYMENT_FIELDS=["id","studentId","month","amount","date","method","note","_updatedAt","sample"];
 function normalizeDB(d){
   if(!d || typeof d!=="object" || !d.settings || typeof d.settings!=="object") d=emptyDB();
   const def=emptyDB();
-  d.settings=Object.assign({},def.settings,d.settings);
+  /* Settings whitelist: foreign settings keys never survive a merge.
+     Explicitly foreign settings (other institution name) reset whole,
+     so its admin phone/DOB/address/logo cannot ride along. */
+  if(/al[\s-]*ameen/i.test(String(d.settings.name||""))) d.settings={};
+  d.settings=Object.assign({},def.settings,pickFields(d.settings,Object.keys(def.settings)));
+  try{ const cfg0=JSON.parse(d.settings.firebaseConfig||"{}");
+    if(cfg0.projectId && cfg0.projectId!=="madrasa-talimul-islam")
+      d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2);
+  }catch(e){}
   if(!validPhone(d.settings.adminPhone)) d.settings.adminPhone=def.settings.adminPhone;
   if(!validDob(d.settings.adminDob)) d.settings.adminDob=def.settings.adminDob;
   if(!Array.isArray(d.students)) d.students=[];
   if(!Array.isArray(d.payments)) d.payments=[];
-  d.students=d.students.filter(x=>x&&typeof x==="object"&&x.id&&(x.name||x.phone)); d.students.forEach(function(x){ x.id=String(x.id); if(!x.name) x.name="Student"; x._updatedAt=Number(x._updatedAt||0)||0; });
+  d.students=d.students.filter(x=>x&&typeof x==="object"&&x.id&&(x.name||x.phone||x.mobile||x.guardianMobile)); d.students.forEach(function(x){ x.id=String(x.id); if(!x.name) x.name="Student"; x._updatedAt=Number(x._updatedAt||0)||0; });
   d.payments=d.payments.filter(x=>x&&typeof x==="object"&&x.id&&x.studentId); d.payments.forEach(function(x){ x.id=String(x.id); x.studentId=String(x.studentId); x._updatedAt=Number(x._updatedAt||0)||0; });
   if(!d.reminders || typeof d.reminders!=="object") d.reminders={};
   /* Tombstones: intentional deletes are remembered forever, so a
@@ -394,6 +532,47 @@ function normalizeDB(d){
   });
   d.students.forEach(function(x){ if(typeof x._updatedAt!=="number") x._updatedAt=Number(d._updatedAt||0); });
   d.payments.forEach(function(x){ if(typeof x._updatedAt!=="number") x._updatedAt=Number(d._updatedAt||0); });
+  /* PRIVACY PURGE: remove + tombstone imported Al Ameen students and
+     their payments from THIS copy, whatever its source was. The
+     tombstone timestamp beats the record's own _updatedAt, so no
+     older phone/cloud copy can resurrect it in a later merge. */
+  (function(){
+    const foreignStudentIds={}; let purgedStudents=0, purgedPayments=0;
+    d.students.forEach(function(x){
+      if(isImportedAlAmeenStudent(x)){
+        foreignStudentIds[x.id]=1; purgedStudents++;
+        d.tombstones.students[x.id]=Math.max(Date.now(),Number(x._updatedAt||0)+1,Number(d.tombstones.students[x.id]||0));
+      }
+    });
+    if(purgedStudents) d.students=d.students.filter(function(x){ return !foreignStudentIds[x.id]; });
+    d.students=d.students.filter(function(x){
+      return !(Number(d.tombstones.students[x.id]||0) > Number(x._updatedAt||0) && d.tombstones.students[x.id]);
+    });
+    const aliveAfterPurge={}; d.students.forEach(function(x){ aliveAfterPurge[x.id]=1; });
+    d.payments.forEach(function(p){
+      if(isImportedAlAmeenPayment(p,foreignStudentIds) ||
+         (d.tombstones.students[p.studentId] && !aliveAfterPurge[p.studentId])){
+        purgedPayments++;
+        d.tombstones.payments[p.id]=Math.max(Date.now(),Number(p._updatedAt||0)+1,Number(d.tombstones.payments[p.id]||0));
+      }
+    });
+    if(purgedPayments) d.payments=d.payments.filter(function(p){
+      return !isImportedAlAmeenPayment(p,foreignStudentIds) &&
+             !(d.tombstones.students[p.studentId] && !aliveAfterPurge[p.studentId]);
+    });
+    if(purgedStudents||purgedPayments)
+      lastPrivacyPurge={students:Math.max(lastPrivacyPurge.students,purgedStudents),
+                        payments:Math.max(lastPrivacyPurge.payments,purgedPayments),at:Date.now()};
+    /* Whitelist record fields: even a kept record sheds any foreign
+       extra fields (admissionNo/section/mobile/...) it arrived with. */
+    d.students=d.students.map(function(x){ return pickFields(x,MADRASA_STUDENT_FIELDS); });
+    d.payments=d.payments.map(function(p){ return pickFields(p,MADRASA_PAYMENT_FIELDS); });
+    /* Reminders only for students still present — no orphan names. */
+    const aliveIds={}; d.students.forEach(function(x){ aliveIds[x.id]=1; });
+    Object.keys(d.reminders).forEach(function(k){
+      if(!aliveIds[k] || typeof d.reminders[k]!=="string") delete d.reminders[k];
+    });
+  })();
   /* Apply tombstones inside this copy too. */
   d.students=d.students.filter(function(x){ return !(Number(d.tombstones.students[x.id]||0) > Number(x._updatedAt||0) && d.tombstones.students[x.id]); });
   d.payments=d.payments.filter(function(x){ return !(Number(d.tombstones.payments[x.id]||0) > Number(x._updatedAt||0) && d.tombstones.payments[x.id]); });
@@ -401,15 +580,19 @@ function normalizeDB(d){
   ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
   ["courses","subjects","years","classes"].forEach(function(k){
     d.master[k]=d.master[k].filter(function(v){
+      if(typeof v!=="string" || isAlAmeenAdmissionValue(v) || /al[\s-]*ameen/i.test(v)) return false;
       const t=Number(d.tombstones.master[k][v]||0), a=Number(d.masterAdded[k][v]||0);
       return !(t && t>=a);
     });
     if(!d.master[k].length) d.master[k]=emptyDB().master[k].filter(function(v){ return !d.tombstones.master[k][v]; });
   });
   d.settings.idDesign=Math.max(0,Math.min(29,parseInt(d.settings.idDesign,10)||0));
-  ["idTitle","idUpper","idMiddle","idMatter","idFooter","idTeacherName","idTeacherLabel","idTeacherSign","logo","aboutBn","aboutEn","reminderTemplate"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
+  ["idTitle","idUpper","idMiddle","idMatter","idFooter","idSignMode","idTeacherName","idTeacherLabel","idTeacherSign","idJimmadarName","idJimmadarLabel","idJimmadarSign","idFounderName","idFounderLabel","idFounderSign","logo","aboutBn","aboutEn","reminderTemplate"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
   if(!d.settings.idMiddle && d.settings.idMatter) d.settings.idMiddle=d.settings.idMatter; /* migrate old matter to middle */
-  if(d.settings.idTeacherSign && d.settings.idTeacherSign.indexOf("data:image/")!==0) d.settings.idTeacherSign="";
+  if(["teacher","jimmadar","founder"].indexOf(d.settings.idSignMode)<0) d.settings.idSignMode="teacher";
+  ["idTeacherSign","idJimmadarSign","idFounderSign"].forEach(function(k){
+    if(d.settings[k] && d.settings[k].indexOf("data:image/")!==0) d.settings[k]="";
+  });
   if(d.settings.logo && d.settings.logo.indexOf("data:image/")!==0) d.settings.logo="";
   if(typeof d.settings.logoUpdatedAt!=="number") d.settings.logoUpdatedAt=Number(d.settings.logoUpdatedAt||0);
   if(typeof d._updatedAt!=="number") d._updatedAt=0;
@@ -417,6 +600,13 @@ function normalizeDB(d){
   try{ const cfg=JSON.parse(d.settings.firebaseConfig||"{}");
     if(!cfg.projectId) d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2);
   }catch(e){ d.settings.firebaseConfig=JSON.stringify(FIREBASE_CONFIG,null,2); }
+  d.settings.privacyPurgeVersion=PRIVACY_PURGE_VERSION;
+  /* Top-level whitelist: unknown arrays from another system
+     (teachers/fees/salaries/attendance/...) never survive. */
+  Object.keys(d).forEach(function(k){
+    if(["settings","students","payments","reminders","tombstones","masterAdded","master","_updatedAt"].indexOf(k)<0)
+      delete d[k];
+  });
   return d;
 }
 
@@ -506,6 +696,28 @@ function readBackups(){
   try{ const a=JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]");
     return Array.isArray(a)?a.filter(x=>x&&x.db):[]; }catch(e){ return []; }
 }
+/* Rewrite every stored snapshot through the privacy purge, so an old
+   snapshot that captured imported records is cleaned on this phone
+   too — not merely ignored on read. */
+function scrubBackupEntries(list){
+  return (list||[]).map(function(e){
+    try{
+      const d=typeof e.db==="string"?JSON.parse(e.db):e.db;
+      if(d && typeof d==="object")
+        return {savedAt:e.savedAt||"",reason:e.reason||"auto",db:JSON.stringify(normalizeDB(d))};
+    }catch(err){}
+    return null;
+  }).filter(Boolean);
+}
+function scrubStoredBackups(){
+  try{
+    const raw=localStorage.getItem(BACKUP_KEY);
+    if(!raw) return 0;
+    const list=scrubBackupEntries(readBackups());
+    localStorage.setItem(BACKUP_KEY,JSON.stringify(list));
+    return list.length;
+  }catch(e){ return 0; }
+}
 function backupDBs(){
   const out=[];
   readBackups().forEach(function(e){
@@ -530,14 +742,19 @@ function snapshotBackup(reason,force){
   const now=Date.now();
   if(!force && now-lastSnapshotAt<30000) return false; /* throttle change snapshots */
   lastSnapshotAt=now;
-  let list=readBackups();
-  /* Never let an empty DB become the backup when a fuller one exists. */
+  DB=normalizeDB(DB); /* privacy purge before anything is snapshotted */
+  let list=scrubBackupEntries(readBackups());
+  /* Never let an empty DB become the backup when a fuller one exists.
+     The scrubbed list is still written back (privacy cleanup). */
   if(recordCount(DB)===0 && list.some(function(e){
     try{ const d=typeof e.db==="string"?JSON.parse(e.db):e.db; return recordCount(d)>0; }catch(err){ return false; }
-  })) return true;
+  })){ try{ localStorage.setItem(BACKUP_KEY,JSON.stringify(list)); }catch(e){} return true; }
   const entry={savedAt:new Date(now).toISOString(),reason:reason||"auto",db:JSON.stringify(DB)};
-  /* skip identical consecutive snapshot */
-  if(list.length && list[list.length-1].db===entry.db) return true;
+  /* skip identical consecutive snapshot (still persist the scrub) */
+  if(list.length && list[list.length-1].db===entry.db){
+    try{ localStorage.setItem(BACKUP_KEY,JSON.stringify(list)); }catch(e){}
+    return true;
+  }
   list.push(entry);
   /* keep last 4 + always the richest snapshot ever taken */
   if(list.length>5){
@@ -560,6 +777,7 @@ function scheduleSnapshot(reason){
   snapshotTimer=setTimeout(function(){ snapshotBackup(reason||"change",false); },1500);
 }
 function writeLocalDB(){
+  DB=normalizeDB(DB); /* privacy purge on every local write */
   /* NEVER empty-overwrite local data: if this copy lost records that
      the stored copy still has (and no tombstone explains it), merge
      the stored records back instead of writing the smaller copy. */
@@ -598,6 +816,11 @@ let DB;
     if(recordCount(DB)>before)
       setAutosaveText("Auto-save: backup snapshot থেকে data recover হয়েছে ✓");
   }
+  /* Privacy: persist the purged main copy and scrub old snapshots
+     immediately on open, before any sync or render. */
+  DB=normalizeDB(DB);
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(DB)); }catch(e){}
+  scrubStoredBackups();
 })();
 (function(){ const ids=DB.students.filter(x=>x.sample).map(x=>x.id);
   if(ids.length||DB.payments.some(x=>x.sample)){
@@ -645,48 +868,46 @@ function restoreLocalBackup(){
 }
 
 /* ===== AUTO RECOVER (no manual backup needed) =====
-   On every app open, scan EVERY localStorage/sessionStorage key on
-   this phone, extract any DB-shaped copy (main, snapshots, old keys,
-   nested {db:"..."} wrappers), union-merge them all into DB and
-   push the merged union to Firebase. A student added on this phone
-   therefore comes back by itself and reaches the cloud. */
-function extractDBCandidates(value, out, depth){
-  if(depth>6 || value==null) return;
+   PRIVACY: recovery reads ONLY this app's own two localStorage keys
+   (MADRASA_RECOVER_KEYS). It must NEVER scan every key on the shared
+   github.io origin — another institution's app stores its database
+   on the same origin, and a generic scan imported its students here.
+   Candidates are the Madrasa main copy and Madrasa backup snapshots
+   only; each still passes the privacy purge in normalizeDB(). */
+function madrasaCandidate(raw){
+  if(!raw) return null;
+  let value=raw;
   if(typeof value==="string"){
-    const t=value.trim();
-    if(t.length>20 && (t[0]==="{"||t[0]==="[")){
-      try{ extractDBCandidates(JSON.parse(t), out, depth+1); }catch(e){}
-    }
-    return;
+    try{ value=JSON.parse(value); }catch(e){ return null; }
   }
-  if(Array.isArray(value)){ value.forEach(function(v){ extractDBCandidates(v,out,depth+1); }); return; }
-  if(typeof value==="object"){
-    if(Array.isArray(value.students) || Array.isArray(value.payments)){
-      const d=emptyDB();
-      d.students=Array.isArray(value.students)?value.students:[];
-      d.payments=Array.isArray(value.payments)?value.payments:[];
-      if(value.settings && typeof value.settings==="object") d.settings=value.settings;
-      if(value.tombstones) d.tombstones=value.tombstones;
-      if(value.master) d.master=value.master;
-      if(value.masterAdded) d.masterAdded=value.masterAdded;
-      if(value.reminders) d.reminders=value.reminders;
-      d._updatedAt=Number(value._updatedAt||0);
-      out.push(normalizeDB(d));
-    }
-    Object.keys(value).forEach(function(k){
-      if(k==="students"||k==="payments"||k==="settings") return;
-      extractDBCandidates(value[k], out, depth+1);
-    });
-  }
+  if(!value || typeof value!=="object" || Array.isArray(value)) return null;
+  if(!Array.isArray(value.students) && !Array.isArray(value.payments)) return null;
+  const d=emptyDB();
+  d.students=Array.isArray(value.students)?value.students:[];
+  d.payments=Array.isArray(value.payments)?value.payments:[];
+  if(value.settings && typeof value.settings==="object") d.settings=value.settings;
+  if(value.tombstones) d.tombstones=value.tombstones;
+  if(value.master) d.master=value.master;
+  if(value.masterAdded) d.masterAdded=value.masterAdded;
+  if(value.reminders) d.reminders=value.reminders;
+  d._updatedAt=Number(value._updatedAt||0);
+  return normalizeDB(d); /* privacy purge applies to candidates too */
 }
 function scanPhoneForData(){
   const candidates=[]; let keysScanned=0;
-  [window.localStorage, window.sessionStorage].forEach(function(store){
-    if(!store) return;
-    for(let i=0;i<store.length;i++){
-      const k=store.key(i); keysScanned++;
-      let raw=null; try{ raw=store.getItem(k); }catch(e){}
-      if(raw) extractDBCandidates(raw, candidates, 0);
+  MADRASA_RECOVER_KEYS.forEach(function(k){
+    keysScanned++;
+    let raw=null; try{ raw=localStorage.getItem(k); }catch(e){}
+    if(!raw) return;
+    if(k===BACKUP_KEY){
+      let list=null; try{ list=JSON.parse(raw); }catch(e){}
+      if(Array.isArray(list)) list.forEach(function(entry){
+        const d=madrasaCandidate(entry && entry.db);
+        if(d) candidates.push(d);
+      });
+    }else{
+      const d=madrasaCandidate(raw);
+      if(d) candidates.push(d);
     }
   });
   return {candidates:candidates, keysScanned:keysScanned};
@@ -694,38 +915,38 @@ function scanPhoneForData(){
 let autoRecoverDone=false;
 function autoRecoverFromPhone(reason){
   try{
+    DB=normalizeDB(DB); /* purge current copy first */
     const beforeStudents=DB.students.length, beforeCount=recordCount(DB);
     const scan=scanPhoneForData();
     let merged=DB, found=0;
     scan.candidates.forEach(function(d){
       if(recordCount(d)>0){ found++; merged=mergeDB(merged,d); }
     });
+    merged=normalizeDB(merged);
     const gained=recordCount(merged)-beforeCount;
-    if(gained>0 || !sameDB(normalizeDB(DB),merged)){
-      DB=merged; DB._updatedAt=Date.now();
-      writeLocalDB(); snapshotBackup("auto-recover",true);
-      fbPushPending=true; pushToFirebase();
-      setAutosaveText("Auto-recover ✓ phone থেকে "+DB.students.length+" student ফিরেছে, Firebase-এ পাঠানো হচ্ছে");
-      if(session) render();
-    }else if(found>0){
-      /* data already present: still make sure cloud gets it */
-      fbPushPending=true; pushToFirebase();
-    }
+    DB=merged; DB._updatedAt=Date.now();
+    writeLocalDB(); scrubStoredBackups(); snapshotBackup("auto-recover",true);
+    /* Always push on open: this also overwrites a polluted cloud
+       main + backup-latest with the purged union (see transaction). */
+    fbPushPending=true; pushToFirebase();
+    setAutosaveText("Auto-recover ✓ Madrasa backup থেকে "+DB.students.length+" student, Firebase-এ পাঠানো হচ্ছে");
+    if(session) render();
     autoRecoverDone=true;
     return {keysScanned:scan.keysScanned, copiesFound:found,
-            studentsBefore:beforeStudents, studentsAfter:DB.students.length, gained:gained};
+            studentsBefore:beforeStudents, studentsAfter:DB.students.length, gained:gained,
+            purgedStudents:lastPrivacyPurge.students, purgedPayments:lastPrivacyPurge.payments};
   }catch(e){ return {error:String(e&&e.message||e)}; }
 }
 function recoverStudentNow(){
   const r=autoRecoverFromPhone("manual");
   if(r.error){ alert("Recover হয়নি: "+r.error); return; }
-  alert("🔍 Phone scan সম্পূর্ণ\n\n"+
-    "Check করা key: "+r.keysScanned+"\n"+
+  alert("🔍 Madrasa backup scan সম্পূর্ণ\n\n"+
+    "Check করা Madrasa key: "+r.keysScanned+"\n"+
     "Data copy পাওয়া গেছে: "+r.copiesFound+"\n"+
     "Student আগে: "+r.studentsBefore+" → এখন: "+r.studentsAfter+"\n\n"+
     (r.studentsAfter>0
       ? "Student ফিরে এসেছে ✓ Firebase cloud-এও পাঠানো হচ্ছে — অন্য phone-এও দেখাবে।"
-      : "এই phone-এ কোনো student data পাওয়া যায়নি। যে phone-এ student add করা হয়েছিল, সেই phone-এ app খুললেই auto-recover হয়ে যাবে।"));
+      : "এই phone-এর Madrasa backup-এ কোনো student data পাওয়া যায়নি। যে phone-এ student add করা হয়েছিল, সেই phone-এ app খুললেই auto-recover হয়ে যাবে।"));
   if(session) render();
 }
 
@@ -775,19 +996,24 @@ function pushToFirebase(){
         let cloudBackup=null;
         if(bsnap.exists){ const bd=bsnap.data()||{};
           try{ cloudBackup=typeof bd.db==="string"?JSON.parse(bd.db):bd.db; }catch(e){ cloudBackup=null; } }
+        /* mergeDB/normalizeDB privacy-purges every input copy, so a
+           polluted cloud main or backup-latest contributes only its
+           genuine Madrasa records + purge tombstones. */
         let merged=mergeDB(localCopy, remote||emptyDB());
-        /* If cloud main was ever emptied but the backup copy holds
-           records, heal main from the backup automatically. */
-        if(cloudBackup && recordCount(cloudBackup)>recordCount(merged))
-          merged=mergeDB(merged,cloudBackup);
+        if(cloudBackup) merged=mergeDB(merged,cloudBackup);
+        merged=normalizeDB(merged);
         merged._updatedAt=Math.max(Date.now(),Number(merged._updatedAt||0));
         const payload={app:"madrasa-talimul-islam",db:JSON.stringify(merged),
           updatedAt:merged._updatedAt,updatedBy:fbUser?fbUser.uid:"",
           savedAt:new Date().toISOString(),
           studentCount:merged.students.length,paymentCount:merged.payments.length};
         tx.set(mainRef,payload);
-        if(recordCount(merged)>0 && (!cloudBackup || recordCount(merged)>=recordCount(cloudBackup)))
-          tx.set(backupRef,payload);
+        /* ALWAYS overwrite backup-latest with the same purged union.
+           The old "only if richer" rule would have kept imported
+           records alive in the cloud backup after a privacy purge
+           shrank the count. Genuine records are safe: merged already
+           union-includes everything genuine from main + backup. */
+        tx.set(backupRef,payload);
         return merged;
       });
     });
@@ -847,7 +1073,8 @@ function handleRemoteSnapshot(snap){
     pushToFirebase();
     return;
   }
-  remote=normalizeDB(remote);
+  const remoteWasPolluted=containsImportedRecords(remote);
+  remote=normalizeDB(remote); /* privacy purge + tombstones */
   const remoteAt=Number(data.updatedAt||remote._updatedAt||0);
   knownRemoteCount=recordCount(remote);
   lastKnownRemoteAt=Math.max(lastKnownRemoteAt,remoteAt);
@@ -860,9 +1087,10 @@ function handleRemoteSnapshot(snap){
     snapshotBackup("before-remote-merge",true);
     applyRemoteDB(merged);
   }
-  if(mergedCount>knownRemoteCount || !sameDB(merged,remote) || fbPushPending){
-    /* Cloud is missing records this phone has (or was emptied):
-       push the merged union back — this heals the cloud copy. */
+  if(remoteWasPolluted || mergedCount>knownRemoteCount || !sameDB(merged,remote) || fbPushPending){
+    /* Cloud is missing records this phone has, was emptied, or held
+       imported records: push the purged merged union back — this
+       heals/cleans both cloud main and backup-latest. */
     fbPushPending=true;
     pushToFirebase();
   }else{
@@ -1071,7 +1299,7 @@ function viewDashboard(){
   </div>
   <div style="height:16px"></div>
   <section class="card" style="border:2px solid var(--gold)"><h3>🛟 Student Recover — হারানো student ফিরিয়ে আনুন</h3>
-    <p class="muted">App খুললেই <b>auto-recover</b> হয় — এই phone-এর সব local backup scan করে student ফিরিয়ে Firebase cloud-এ পাঠিয়ে দেয়, manual backup লাগে না। তবু student না দেখালে নিচের button চাপুন। <b>যে phone-এ student add করা হয়েছিল, সেই phone-এই app খুলতে হবে</b> (একই browser/app, data clear করবেন না)।</p>
+    <p class="muted">App খুললেই <b>auto-recover</b> হয় — শুধু এই Madrasa app-এর নিজের backup থেকে student ফিরিয়ে Firebase cloud-এ পাঠিয়ে দেয়, manual backup লাগে না। তবু student না দেখালে নিচের button চাপুন। <b>যে phone-এ student add করা হয়েছিল, সেই phone-এই app খুলতে হবে</b> (একই browser/app, data clear করবেন না)।</p>
     <button class="btn gold" onclick="recoverStudentNow()">🛟 এখনই Student Recover করুন</button>
   </section>
   <div style="height:16px"></div>
@@ -1354,14 +1582,41 @@ const ID_DESIGNS=[
 ];
 function idDesign(){ return ID_DESIGNS[Math.max(0,Math.min(29,parseInt(DB.settings.idDesign,10)||0))]; }
 function setIdDesign(i){ DB.settings.idDesign=i; save(); render(); }
+/* Footer sign profiles: Teacher / Jimmadar / Founder Director.
+   Each keeps its own name + label + sign image; the selected mode
+   is the one printed in the curved footer band. */
+const ID_SIGN_PROFILES={
+  teacher:{name:"idTeacherName",label:"idTeacherLabel",sign:"idTeacherSign",defaultLabel:"Teacher Signature",title:"Teacher"},
+  jimmadar:{name:"idJimmadarName",label:"idJimmadarLabel",sign:"idJimmadarSign",defaultLabel:"Jimmadar",title:"Jimmadar (জিম্মাদার)"},
+  founder:{name:"idFounderName",label:"idFounderLabel",sign:"idFounderSign",defaultLabel:"Founder Director",title:"Founder Director"}
+};
+function idSignMode(){ return ID_SIGN_PROFILES[DB.settings.idSignMode]?DB.settings.idSignMode:"teacher"; }
+function footerSignProfile(mode){
+  const m=ID_SIGN_PROFILES[mode]?mode:idSignMode(), f=ID_SIGN_PROFILES[m];
+  return {mode:m,title:f.title,name:DB.settings[f.name]||"",
+          label:DB.settings[f.label]||f.defaultLabel,sign:DB.settings[f.sign]||""};
+}
+function captureIdMatterFields(){
+  const get=function(id){ const el=document.getElementById(id); return el?el.value.trim():null; };
+  let v;
+  if((v=get("id_title"))!=null) DB.settings.idTitle=v||"Student Identity Card";
+  if((v=get("id_upper"))!=null) DB.settings.idUpper=v;
+  if((v=get("id_middle"))!=null){ DB.settings.idMiddle=v; DB.settings.idMatter=v; }
+  if((v=get("id_footer"))!=null) DB.settings.idFooter=v;
+  if((v=get("id_sign_mode"))!=null && ID_SIGN_PROFILES[v]) DB.settings.idSignMode=v;
+  Object.keys(ID_SIGN_PROFILES).forEach(function(m){
+    const f=ID_SIGN_PROFILES[m];
+    if((v=get("id_"+m+"_name"))!=null) DB.settings[f.name]=v;
+    if((v=get("id_"+m+"_label"))!=null) DB.settings[f.label]=v||f.defaultLabel;
+  });
+}
+function setIdSignMode(mode){
+  captureIdMatterFields();
+  if(ID_SIGN_PROFILES[mode]) DB.settings.idSignMode=mode;
+  save(); render();
+}
 function saveIdMatter(){
-  DB.settings.idTitle=document.getElementById("id_title").value.trim()||"Student Identity Card";
-  DB.settings.idUpper=document.getElementById("id_upper").value.trim();
-  DB.settings.idMiddle=document.getElementById("id_middle").value.trim();
-  DB.settings.idMatter=DB.settings.idMiddle; /* keep old field in sync */
-  DB.settings.idFooter=document.getElementById("id_footer").value.trim();
-  DB.settings.idTeacherName=document.getElementById("id_teacher_name").value.trim();
-  DB.settings.idTeacherLabel=document.getElementById("id_teacher_label").value.trim()||"Teacher Signature";
+  captureIdMatterFields();
   save(); render(); alert("ID Card design ও লেখা save হয়েছে ✓");
 }
 let signPadDirty=false;
@@ -1378,7 +1633,7 @@ function initSignPad(){
 function clearSignPad(){ const c=document.getElementById("signPad"); if(c) c.getContext("2d").clearRect(0,0,c.width,c.height); signPadDirty=false; }
 function useDrawnSign(){
   const c=document.getElementById("signPad");
-  if(!c||!signPadDirty){ alert("আগে box-এ teacher sign আঁকুন।"); return; }
+  if(!c||!signPadDirty){ alert("আগে box-এ sign আঁকুন।"); return; }
   /* trim to drawn area so sign prints large/clear */
   const ctx=c.getContext("2d"), img=ctx.getImageData(0,0,c.width,c.height), d=img.data;
   let minX=c.width,minY=c.height,maxX=0,maxY=0;
@@ -1386,10 +1641,14 @@ function useDrawnSign(){
   const pad=8, out=document.createElement("canvas");
   out.width=Math.max(1,maxX-minX+1+pad*2); out.height=Math.max(1,maxY-minY+1+pad*2);
   out.getContext("2d").drawImage(c,minX-pad,minY-pad,out.width,out.height,0,0,out.width,out.height);
-  DB.settings.idTeacherSign=out.toDataURL("image/png");
-  save(); render(); alert("Teacher sign save হয়েছে ✓");
+  captureIdMatterFields();
+  const targetEl=document.getElementById("id_sign_target");
+  const target=(targetEl&&ID_SIGN_PROFILES[targetEl.value])?targetEl.value:idSignMode();
+  DB.settings[ID_SIGN_PROFILES[target].sign]=out.toDataURL("image/png");
+  save(); render(); alert(ID_SIGN_PROFILES[target].title+" sign save হয়েছে ✓");
 }
-function uploadTeacherSign(input){
+function uploadFooterSign(input,mode){
+  const profile=ID_SIGN_PROFILES[mode]?mode:idSignMode();
   const file=input.files&&input.files[0]; if(!file) return;
   if(file.type.indexOf("image/")!==0||file.size>3*1024*1024){ alert("Sign image হতে হবে এবং 3MB-এর মধ্যে।"); input.value=""; return; }
   const r=new FileReader();
@@ -1398,7 +1657,9 @@ function uploadTeacherSign(input){
       const scale=Math.min(1,600/im.width,240/im.height), out=document.createElement("canvas");
       out.width=Math.max(1,Math.round(im.width*scale)); out.height=Math.max(1,Math.round(im.height*scale));
       out.getContext("2d").drawImage(im,0,0,out.width,out.height);
-      DB.settings.idTeacherSign=out.toDataURL("image/png"); save(); render(); alert("Teacher sign upload ও save হয়েছে ✓");
+      captureIdMatterFields();
+      DB.settings[ID_SIGN_PROFILES[profile].sign]=out.toDataURL("image/png");
+      save(); render(); alert(ID_SIGN_PROFILES[profile].title+" sign upload ও save হয়েছে ✓");
     };
     im.onerror=function(){ alert("Sign image পড়া যায়নি — অন্য image দিন।"); };
     im.src=r.result;
@@ -1406,35 +1667,60 @@ function uploadTeacherSign(input){
   r.onerror=function(){ alert("Sign image পড়া যায়নি — আবার select করুন।"); };
   r.readAsDataURL(file);
 }
-function removeTeacherSign(){ if(!confirm("Teacher sign মুছে ফেলবেন?")) return; DB.settings.idTeacherSign=""; save(); render(); }
+function uploadTeacherSign(input){ uploadFooterSign(input,"teacher"); }
+function removeFooterSign(mode){
+  const profile=ID_SIGN_PROFILES[mode]?mode:idSignMode();
+  if(!confirm(ID_SIGN_PROFILES[profile].title+" sign মুছে ফেলবেন?")) return;
+  captureIdMatterFields();
+  DB.settings[ID_SIGN_PROFILES[profile].sign]=""; save(); render();
+}
+function removeTeacherSign(){ removeFooterSign("teacher"); }
+function idSignProfileHTML(mode){
+  const f=ID_SIGN_PROFILES[mode], prof=footerSignProfile(mode);
+  return '<div style="border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-top:12px">'
+   +'<b>'+(mode==="teacher"?"👨‍🏫":mode==="jimmadar"?"🕌":"⭐")+' '+esc(f.title)+'</b>'
+   +'<label style="margin-top:8px">নাম</label><input id="id_'+mode+'_name" class="input" value="'+esc(prof.name)+'" placeholder="'+(mode==="founder"?"Founder Director-এর নাম":"যেমন: Md. Abdul Karim")+'">'
+   +'<label style="margin-top:10px">Sign-এর নিচের লেখা</label><input id="id_'+mode+'_label" class="input" value="'+esc(prof.label)+'" placeholder="'+esc(f.defaultLabel)+'">'
+   +(prof.sign?'<div style="margin-top:12px"><div class="muted">বর্তমান sign:</div><img class="signPreview" src="'+prof.sign+'" alt="'+esc(f.title)+' sign"><br><button type="button" class="btn small" style="margin-top:8px" onclick="removeFooterSign(\''+mode+'\')">🗑️ Sign মুছুন</button></div>':"")
+   +'<label style="margin-top:12px">Sign-এর ছবি Upload করুন</label><input type="file" accept="image/*" class="input" onchange="uploadFooterSign(this,\''+mode+'\')">'
+   +'</div>';
+}
 function idDesignPickerHTML(){
   if(session.role!=="admin") return "";
   const cur=parseInt(DB.settings.idDesign,10)||0;
+  const mode=idSignMode();
   let btns=ID_DESIGNS.map(function(d,i){
     return '<button type="button" class="designBtn'+(i===cur?" sel":"")+'" style="background:'+d[1]+'" onclick="setIdDesign('+i+')">'+(i+1)+'. '+esc(d[0])+'<small>'+(i===cur?"✓ Selected":"Tap to select")+'</small></button>';
   }).join("");
-  return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা design থেকে বেছে নিন</h3>'
+  const modeOptions=Object.keys(ID_SIGN_PROFILES).map(function(m){
+    return '<option value="'+m+'"'+(m===mode?" selected":"")+'>'+esc(ID_SIGN_PROFILES[m].title)+'</option>';
+  }).join("");
+  return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা curved design থেকে বেছে নিন</h3>'
+   +'<p class="muted">Upper, middle ও footer — তিন জায়গাতেই curved রঙিন band থাকবে, design অনুযায়ী রঙ বদলাবে।</p>'
    +'<div class="designGrid">'+btns+'</div>'
    +'<h3 style="margin-top:16px">✍️ ID Card-এর ভিতরে কী লিখবেন</h3>'
    +'<label>Card Title / শিরোনাম</label><input id="id_title" class="input" value="'+esc(DB.settings.idTitle||"")+'" placeholder="Student Identity Card">'
-   +'<label style="margin-top:10px">⬆️ Upper Portion / উপরের লেখা (নামের আগে)</label>'
+   +'<label style="margin-top:10px">⬆️ Upper Portion / উপরের curved band-এর লেখা (নামের আগে)</label>'
    +'<textarea id="id_upper" class="input" rows="3" placeholder="যেমন:&#10;بسم الله الرحمن الرحيم&#10;Baruipur, South 24 Parganas • Phone: 9062340275">'+esc(DB.settings.idUpper||"")+'</textarea>'
-   +'<label style="margin-top:10px">↔️ Middle Option / মাঝের লেখা (student তথ্যের নিচে)</label>'
+   +'<label style="margin-top:10px">↔️ Middle Option / মাঝের curved band-এর লেখা (student তথ্যের নিচে)</label>'
    +'<textarea id="id_middle" class="input" rows="4" placeholder="যেমন:&#10;কার্ডটি পেলে মাদ্রাসায় ফেরত দিন&#10;Valid for Academic Year 2027">'+esc(DB.settings.idMiddle||DB.settings.idMatter||"")+'</textarea>'
-   +'<label style="margin-top:10px">⬇️ Footer Option / নিচের লেখা</label><input id="id_footer" class="input" value="'+esc(DB.settings.idFooter||"")+'" placeholder="✦ Ilm • Iman • Akhlaq ✦">'
-   +'<h3 style="margin-top:18px">🖊️ Teacher Sign</h3>'
-   +'<label>Teacher-এর নাম</label><input id="id_teacher_name" class="input" value="'+esc(DB.settings.idTeacherName||"")+'" placeholder="যেমন: Md. Abdul Karim">'
-   +'<label style="margin-top:10px">Sign-এর নিচের লেখা</label><input id="id_teacher_label" class="input" value="'+esc(DB.settings.idTeacherLabel||"Teacher Signature")+'" placeholder="Teacher Signature">'
-   +(DB.settings.idTeacherSign?'<div style="margin-top:12px"><div class="muted">বর্তমান sign:</div><img class="signPreview" src="'+DB.settings.idTeacherSign+'" alt="Teacher sign"><br><button type="button" class="btn small" style="margin-top:8px" onclick="removeTeacherSign()">🗑️ Sign মুছুন</button></div>':"")
-   +'<label style="margin-top:12px">Sign-এর ছবি Upload করুন</label><input type="file" accept="image/*" class="input" onchange="uploadTeacherSign(this)">'
-   +'<label style="margin-top:12px">অথবা এখানে আঙুল/mouse দিয়ে Sign আঁকুন</label><canvas id="signPad" width="520" height="150"></canvas>'
+   +'<label style="margin-top:10px">⬇️ Footer Option / নিচের curved band-এর লেখা</label><input id="id_footer" class="input" value="'+esc(DB.settings.idFooter||"")+'" placeholder="✦ Ilm • Iman • Akhlaq ✦">'
+   +'<h3 style="margin-top:18px">🖊️ Footer Sign — কার নাম ও sign দেখাবে?</h3>'
+   +'<label>Footer-এ দেখান</label><select id="id_sign_mode" class="input" onchange="setIdSignMode(this.value)">'+modeOptions+'</select>'
+   +'<p class="muted">Teacher, Jimmadar (জিম্মাদার) অথবা Founder Director — যেটা select করবেন, তার নাম ও sign curved footer-এ দেখাবে। তিনজনের নাম/sign আলাদা করে save থাকে।</p>'
+   +idSignProfileHTML("teacher")+idSignProfileHTML("jimmadar")+idSignProfileHTML("founder")
+   +'<label style="margin-top:14px">আঁকা Sign কার জন্য?</label><select id="id_sign_target" class="input">'+modeOptions+'</select>'
+   +'<label style="margin-top:12px">এখানে আঙুল/mouse দিয়ে Sign আঁকুন</label><canvas id="signPad" width="520" height="150"></canvas>'
    +'<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn" onclick="clearSignPad()">🧹 আঁকা মুছুন</button><button type="button" class="btn" onclick="useDrawnSign()">✅ এই Sign ব্যবহার করুন</button></div>'
    +'<div style="margin-top:14px"><button class="btn gold" onclick="saveIdMatter()">💾 Design ও সব লেখা Save করুন</button></div></section><div style="height:16px"></div>';
 }
 function idCardHTML(s){
   if(!s) return '<section class="card">No student. আগে Admission Register থেকে student add করুন।</section>';
   const d=idDesign();
-  return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
+  const designIndex=Math.max(0,Math.min(29,parseInt(DB.settings.idDesign,10)||0));
+  const bandText=(designIndex>=6&&designIndex<=8)?"#ffffff":"#12312a"; /* light-bg designs have dark accents */
+  const signProf=footerSignProfile();
+  return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]};--idbandText:${bandText}">
     <div class="idHead">${DB.settings.logo?'<img class="idLogo" src="'+DB.settings.logo+'" alt="Logo">':""}<b>${esc(DB.settings.name)}</b><small>${esc(DB.settings.idTitle||"Student Identity Card")} ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
     ${DB.settings.idUpper?'<div class="idUpper">'+esc(DB.settings.idUpper)+'</div>':""}
     <div class="idName">${esc(s.name)}</div>
@@ -1452,13 +1738,15 @@ function idCardHTML(s){
     </div>
     ${(DB.settings.idMiddle||DB.settings.idMatter)?'<div class="idMiddle">'+esc(DB.settings.idMiddle||DB.settings.idMatter)+'</div>':""}
     ${DB.settings.address?'<div class="idMatter">'+esc(DB.settings.address)+'</div>':""}
-    ${(DB.settings.idTeacherSign||DB.settings.idTeacherName)?'<div class="idSignRow"><div class="idSignBox'+(DB.settings.idTeacherSign?" hasSign":"")+'">'+(DB.settings.idTeacherSign?'<img src="'+DB.settings.idTeacherSign+'" alt="Teacher sign">':"")+'<div class="idSignLine">'+esc(DB.settings.idTeacherName||"")+'</div><div class="idSignLabel">'+esc(DB.settings.idTeacherLabel||"Teacher Signature")+'</div></div></div>':""}
-    <div class="idFoot">${esc(DB.settings.idFooter||"")}</div>
+    <div class="idFooterCurve">
+      ${(signProf.sign||signProf.name)?'<div class="idSignRow"><div class="idSignBox'+(signProf.sign?" hasSign":"")+'">'+(signProf.sign?'<img src="'+signProf.sign+'" alt="'+esc(signProf.title)+' sign">':"")+'<div class="idSignLine">'+esc(signProf.name)+'</div><div class="idSignLabel">'+esc(signProf.label)+'</div></div></div>':""}
+      <div class="idFoot">${esc(DB.settings.idFooter||"")}</div>
+    </div>
   </div>`;
 }
 function viewIdCard(){
   const s=currentStudent();
-  return pickStudentHTML()+(session.role==="admin"?'<section class="card noPrint"><p class="muted">🎨 ID Card design, ভিতরের লেখা ও teacher sign এখন <b>Institution Management</b>-এ আছে।</p><button class="btn gold" onclick="go(\'institution\')">🏛️ Institution Management খুলুন</button></section><div style="height:16px"></div>':"")+idCardHTML(s)+
+  return pickStudentHTML()+(session.role==="admin"?'<section class="card noPrint"><p class="muted">🎨 ID Card curved design, ভিতরের লেখা ও footer sign (Teacher/Jimmadar/Founder Director) এখন <b>Institution Management</b>-এ আছে।</p><button class="btn gold" onclick="go(\'institution\')">🏛️ Institution Management খুলুন</button></section><div style="height:16px"></div>':"")+idCardHTML(s)+
   '<div style="text-align:center;margin-top:16px" class="noPrint"><button class="btn gold" onclick="printHTML(idCardHTML(currentStudent()))">🖨️ Print ID Card (CR80 • 54×85.6mm)</button></div>';
 }
 function feesCardHTML(s){
@@ -1645,7 +1933,7 @@ function viewSettings(){
     <p class="muted" id="autosaveStatus">${esc(window.__autosaveText||"")}</p>
     <button class="btn gold" onclick="flushSave('manual');alert('Saved ✓ local + backup snapshot + Firebase')">💾 এখনই Save করুন</button>
     <div style="height:10px"></div>
-    <button class="btn gold" onclick="recoverStudentNow()">🛟 Student Recover (Phone Scan + Cloud Push)</button>
+    <button class="btn gold" onclick="recoverStudentNow()">🛟 Student Recover (Madrasa Backup + Cloud Push)</button>
     <div style="height:10px"></div>
     <button class="btn ghost" onclick="restoreLocalBackup()">↩ Local Backup Snapshot Restore</button>
     <div style="height:12px"></div>
@@ -1678,6 +1966,7 @@ function saveFirebase(){
   }catch(e){ msg.innerHTML='<div class="err">JSON ঠিক নেই। Firebase console থেকে copy করা config বসান।</div>'; }
 }
 function exportBackup(){
+  DB=normalizeDB(DB); /* export only purged Madrasa data */
   const blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
