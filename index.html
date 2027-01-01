@@ -113,7 +113,7 @@ tr:hover td{background:#f4fbf6}
 #printArea{display:none}
 
 /* PWA install */
-#installBtn{position:fixed;left:14px;bottom:16px;z-index:10000;display:none;align-items:center;gap:8px;background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;border:2px solid #fff3c4;border-radius:999px;padding:13px 20px;font:inherit;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:installPulse 2s infinite}
+#installBtn{position:fixed;right:12px;top:10px;z-index:10000;display:none;align-items:center;gap:8px;background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;border:2px solid #fff3c4;border-radius:999px;padding:14px 22px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:installPulse 2s infinite}
 #installBtn.show{display:inline-flex}
 @keyframes installPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 #installHelp{display:none;position:fixed;inset:0;z-index:10001;background:rgba(2,20,15,.72);place-items:center;padding:18px}
@@ -122,12 +122,21 @@ tr:hover td{background:#f4fbf6}
 #installHelp h3{margin:0 0 10px;color:#065f46}
 #installHelp ol{margin:0 0 16px;padding-left:22px;line-height:1.8}
 @media print{#installBtn,#installHelp{display:none!important}}
+
+.topActions{position:sticky;top:0;z-index:9998;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px;background:linear-gradient(90deg,#04241c,#065f46,#04241c);border-bottom:3px solid #d4af37;margin:-18px -18px 16px}
+.topActions button{font:inherit;font-weight:900;font-size:18px;padding:14px 26px;border-radius:999px;cursor:pointer;border:2px solid #fff3c4}
+.topLoginBtn{background:linear-gradient(180deg,#10b981,#065f46);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.topInstallBtn{background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.loginCard{border:3px solid #d4af37!important;box-shadow:0 20px 45px rgba(0,0,0,.45)!important}
+@media(max-width:620px){.topActions button{font-size:16px;padding:12px 18px;flex:1}#installBtn{top:auto;bottom:16px}}
+@media print{.topActions{display:none!important}}
 </style>
 </head>
 <body>
 
 <!-- ============ OUTSIDE / LANDING ============ -->
 <div id="landing" class="wrap">
+  <div class="topActions"><button class="topLoginBtn" type="button" onclick="document.querySelector('.loginCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){document.getElementById('loginPhone').focus()},400)">🔐 Login</button><button class="topInstallBtn" type="button" onclick="document.getElementById('installBtn').click()">📲 Phone-e Install করুন</button></div>
   <div class="topbar">
     <div class="logo">MADRASA<br>TALIMUL<br>ISLAM</div>
     <div>
@@ -137,18 +146,6 @@ tr:hover td{background:#f4fbf6}
   </div>
 
   <div class="hero">
-    <section class="card arch heroMain">
-      <div class="dome">🕌</div>
-      <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-      <h2>Welcome to<br>Madrasa Talimul Islam<br>Welfare Trust</h2>
-      <p>Qur'an, Deen and modern education together — with a complete digital system for admission register, monthly fees, due reminder, student ID card and fees card.</p>
-      <div class="grid g3" style="margin-top:18px">
-        <div class="card feature3d"><div class="ic">📖</div><h3>Admission Register</h3><p class="muted">Every student record in one safe register.</p></div>
-        <div class="card feature3d"><div class="ic">💳</div><h3>Fees &amp; Due</h3><p class="muted">Monthly income, total due, per-student due.</p></div>
-        <div class="card feature3d"><div class="ic">🪪</div><h3>ID &amp; Fees Card</h3><p class="muted">Beautiful printable card for every student.</p></div>
-      </div>
-    </section>
-
     <section class="card arch loginCard">
       <h3 style="text-align:center;font-size:24px">🔐 Login</h3>
       <div class="tabs">
@@ -164,6 +161,19 @@ tr:hover td{background:#f4fbf6}
       <button class="btn gold" style="width:100%;font-size:17px" onclick="doLogin()">Login →</button>
       <div id="loginMsg" style="margin-top:12px"></div>
     </section>
+
+    <section class="card arch heroMain">
+      <div class="dome">🕌</div>
+      <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <h2>Welcome to<br>Madrasa Talimul Islam<br>Welfare Trust</h2>
+      <p>Qur'an, Deen and modern education together — with a complete digital system for admission register, monthly fees, due reminder, student ID card and fees card.</p>
+      <div class="grid g3" style="margin-top:18px">
+        <div class="card feature3d"><div class="ic">📖</div><h3>Admission Register</h3><p class="muted">Every student record in one safe register.</p></div>
+        <div class="card feature3d"><div class="ic">💳</div><h3>Fees &amp; Due</h3><p class="muted">Monthly income, total due, per-student due.</p></div>
+        <div class="card feature3d"><div class="ic">🪪</div><h3>ID &amp; Fees Card</h3><p class="muted">Beautiful printable card for every student.</p></div>
+      </div>
+    </section>
+
   </div>
   <div class="footer">MADRASA TALIMUL ISLAM WELFARE TRUST • Admission Open • Fees • ID Card • Reminder</div>
 </div>
@@ -699,7 +709,7 @@ save();
     deferredPrompt=e;
     if(!standalone) btn.classList.add("show");
   });
-  if(isIOS&&!standalone) btn.classList.add("show"); /* iOS has no beforeinstallprompt */
+  if(!standalone) btn.classList.add("show"); /* always visible at top until installed */
   btn.addEventListener("click",function(){
     if(deferredPrompt){
       deferredPrompt.prompt();
