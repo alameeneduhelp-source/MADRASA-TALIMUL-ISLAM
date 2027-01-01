@@ -105,6 +105,27 @@ tr:hover td{background:#f4fbf6}
 .photo img{width:100%;height:100%;object-fit:cover}
 .idBody table{background:transparent}.idBody td{border:0;color:#fff;padding:4px 2px}.idBody td:first-child{color:#f5d76e;font-weight:800;width:105px}
 .idName{background:linear-gradient(90deg,#d4af37,#f5d76e);color:#12312a;text-align:center;font-weight:900;font-size:21px;padding:9px}
+
+.idCard{background:var(--idbg,linear-gradient(150deg,#04352a,#047857 58%,#0f766e));border-color:var(--idaccent,#d4af37);color:var(--idtext,#fff)}
+.idHead{border-bottom-color:var(--idaccent,#d4af37)} .idHead small{color:var(--idsub,#d9f5e7)}
+.photo{border-color:var(--idaccent,#d4af37)} .idBody td{color:var(--idtext,#fff)} .idBody td:first-child{color:var(--idlabel,#f5d76e)}
+.idName{background:var(--idname,linear-gradient(90deg,#d4af37,#f5d76e));color:var(--idnameText,#12312a)}
+.idMatter{white-space:pre-line;text-align:center;padding:0 16px 8px;font-size:14px;line-height:1.55;color:var(--idtext,#fff)}
+.idFoot{text-align:center;padding:0 14px 16px;color:var(--idlabel,#f5d76e)}
+.designGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:12px 0}
+.designBtn{border:3px solid transparent;border-radius:14px;padding:8px 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:800;color:#fff;min-height:74px;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.designBtn.sel{border-color:#f5d76e;outline:3px solid #065f46;transform:scale(1.03)}
+.designBtn small{display:block;font-weight:600;opacity:.9;margin-top:4px}
+@media print{
+ @page{size:A4 portrait;margin:10mm}
+ html,body{height:auto!important;overflow:visible!important}
+ #landing,#app{display:none!important}
+ #printArea{display:block!important}
+ #printArea .idCard{width:100mm;max-width:100%;max-height:270mm;margin:0 auto;box-shadow:none;transform:none;page-break-inside:avoid;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printArea .idBody{padding:12px;gap:12px} #printArea .photo{width:82px;height:98px}
+ #printArea .idHead{padding:10px} #printArea .idHead b{font-size:16px} #printArea .idName{font-size:18px;padding:6px}
+ #printArea .idBody td{font-size:12px;padding:2px} #printArea .idMatter{font-size:12px}
+}
 .feesCard{background:#fff;border:2px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 18px 35px rgba(0,0,0,.22)}
 .monthGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 @media(max-width:620px){.monthGrid{grid-template-columns:repeat(3,1fr)}}
@@ -278,7 +299,7 @@ function monthLabel(ym){ const p=String(ym).split("-"); return (MONTHS[Number(p[
 
 function emptyDB(){
   return {
-    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2)},
+    settings:{name:"MADRASA TALIMUL ISLAM WELFARE TRUST",phone:"",address:"",adminPhone:"8272946271",adminDob:"14081998",firebaseConfig:JSON.stringify(FIREBASE_CONFIG,null,2),idDesign:0,idTitle:"Student Identity Card",idMatter:"",idFooter:"✦  Ilm • Iman • Akhlaq  ✦"},
     students:[], payments:[], reminders:{},
     master:{courses:["Nazera","Hifz","Alim","Fazil","General"],subjects:["Qur'an","Arabic","Urdu","Bengali","English","Mathematics","Science"],years:[String(new Date().getFullYear())],classes:["Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"]}
   };
@@ -296,6 +317,8 @@ function normalizeDB(d){
   if(!d.reminders || typeof d.reminders!=="object") d.reminders={};
   if(!d.master) d.master=emptyDB().master;
   ["courses","subjects","years","classes"].forEach(function(k){ if(!Array.isArray(d.master[k])||!d.master[k].length) d.master[k]=emptyDB().master[k]; });
+  d.settings.idDesign=Math.max(0,Math.min(29,parseInt(d.settings.idDesign,10)||0));
+  ["idTitle","idMatter","idFooter"].forEach(function(k){ if(typeof d.settings[k]!=="string") d.settings[k]=def.settings[k]; });
   if(typeof d._updatedAt!=="number") d._updatedAt=0;
   /* Migrate old placeholder / missing config to the real project. */
   try{ const cfg=JSON.parse(d.settings.firebaseConfig||"{}");
@@ -916,10 +939,66 @@ function currentStudent(){
   if(!selectedStudentId && DB.students.length) selectedStudentId=DB.students[0].id;
   return studentById(selectedStudentId);
 }
+
+const ID_DESIGNS=[
+["Emerald Gold","linear-gradient(150deg,#04352a,#047857 58%,#0f766e)","#d4af37","#fff","#d9f5e7","#f5d76e"],
+["Royal Navy","linear-gradient(150deg,#06142e,#123a7a 60%,#1d4ed8)","#f5c542","#fff","#dbeafe","#f5d76e"],
+["Maroon Royal","linear-gradient(150deg,#3b0714,#7f1d2d 60%,#b91c1c)","#f5d76e","#fff","#ffe4e6","#fde68a"],
+["Purple Noor","linear-gradient(150deg,#2e1065,#6d28d9 60%,#9333ea)","#f5d76e","#fff","#ede9fe","#fde68a"],
+["Teal Ocean","linear-gradient(150deg,#042f3e,#0e7490 60%,#06b6d4)","#f5d76e","#fff","#cffafe","#fef08a"],
+["Black Gold","linear-gradient(150deg,#050505,#1f2937 60%,#374151)","#d4af37","#fff","#e5e7eb","#f5d76e"],
+["White Emerald","linear-gradient(150deg,#ffffff,#ecfdf5 60%,#d1fae5)","#047857","#12312a","#065f46","#065f46"],
+["White Navy","linear-gradient(150deg,#ffffff,#eff6ff 60%,#dbeafe)","#1d4ed8","#172554","#1e40af","#1d4ed8"],
+["Cream Gold","linear-gradient(150deg,#fffbeb,#fef3c7 60%,#fde68a)","#b45309","#451a03","#92400e","#92400e"],
+["Rose Pink","linear-gradient(150deg,#500724,#be185d 60%,#ec4899)","#fbcfe8","#fff","#fce7f3","#fde68a"],
+["Sky Blue","linear-gradient(150deg,#082f49,#0284c7 60%,#38bdf8)","#fde68a","#fff","#e0f2fe","#fef08a"],
+["Forest","linear-gradient(150deg,#052e16,#166534 60%,#22c55e)","#fde68a","#fff","#dcfce7","#fef08a"],
+["Orange Sunset","linear-gradient(150deg,#431407,#c2410c 60%,#f97316)","#fde68a","#fff","#ffedd5","#fef08a"],
+["Indigo Star","linear-gradient(150deg,#1e1b4b,#4338ca 60%,#6366f1)","#f5d76e","#fff","#e0e7ff","#fde68a"],
+["Brown Earth","linear-gradient(150deg,#2b1608,#7c2d12 60%,#b45309)","#fde68a","#fff","#fef3c7","#fef08a"],
+["Mint Fresh","linear-gradient(150deg,#022c22,#0f766e 60%,#2dd4bf)","#f5d76e","#fff","#ccfbf1","#fef08a"],
+["Crimson","linear-gradient(150deg,#450a0a,#991b1b 60%,#dc2626)","#fde68a","#fff","#fee2e2","#fef08a"],
+["Slate Silver","linear-gradient(150deg,#0f172a,#334155 60%,#64748b)","#e2e8f0","#fff","#e2e8f0","#f5d76e"],
+["Turquoise","linear-gradient(150deg,#042f2e,#0d9488 60%,#14b8a6)","#fde68a","#fff","#ccfbf1","#fef08a"],
+["Magenta","linear-gradient(150deg,#4a044e,#a21caf 60%,#d946ef)","#f5d76e","#fff","#fae8ff","#fef08a"],
+["Olive","linear-gradient(150deg,#1a2e05,#3f6212 60%,#65a30d)","#fde68a","#fff","#ecfccb","#fef08a"],
+["Deep Sea","linear-gradient(150deg,#020617,#0c4a6e 60%,#0369a1)","#7dd3fc","#fff","#e0f2fe","#fde68a"],
+["Ruby Night","linear-gradient(150deg,#1f0510,#881337 60%,#e11d48)","#fda4af","#fff","#ffe4e6","#fde68a"],
+["Golden Hour","linear-gradient(150deg,#451a03,#b45309 60%,#f59e0b)","#fff7ed","#fff","#ffedd5","#fff7ed"],
+["Lavender","linear-gradient(150deg,#3b0764,#7e22ce 60%,#c084fc)","#fde68a","#fff","#f3e8ff","#fef08a"],
+["Charcoal Teal","linear-gradient(150deg,#111827,#134e4a 60%,#0f766e)","#5eead4","#fff","#ccfbf1","#fde68a"],
+["Peacock","linear-gradient(150deg,#022c22,#155e75 55%,#047857)","#f5d76e","#fff","#cffafe","#f5d76e"],
+["Sand Dune","linear-gradient(150deg,#451a03,#92400e 55%,#d97706)","#fde68a","#fff","#fef3c7","#fef08a"],
+["Midnight Rose","linear-gradient(150deg,#111827,#831843 60%,#be185d)","#fbcfe8","#fff","#fce7f3","#fde68a"],
+["Jade Palace","linear-gradient(150deg,#022c22,#065f46 45%,#b45309 130%)","#f5d76e","#fff","#d1fae5","#f5d76e"]
+];
+function idDesign(){ return ID_DESIGNS[Math.max(0,Math.min(29,parseInt(DB.settings.idDesign,10)||0))]; }
+function setIdDesign(i){ DB.settings.idDesign=i; save(); render(); }
+function saveIdMatter(){
+  DB.settings.idTitle=document.getElementById("id_title").value.trim()||"Student Identity Card";
+  DB.settings.idMatter=document.getElementById("id_matter").value.trim();
+  DB.settings.idFooter=document.getElementById("id_footer").value.trim();
+  save(); render(); alert("ID Card design ও লেখা save হয়েছে ✓");
+}
+function idDesignPickerHTML(){
+  if(session.role!=="admin") return "";
+  const cur=parseInt(DB.settings.idDesign,10)||0;
+  let btns=ID_DESIGNS.map(function(d,i){
+    return '<button type="button" class="designBtn'+(i===cur?" sel":"")+'" style="background:'+d[1]+'" onclick="setIdDesign('+i+')">'+(i+1)+'. '+esc(d[0])+'<small>'+(i===cur?"✓ Selected":"Tap to select")+'</small></button>';
+  }).join("");
+  return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা design থেকে বেছে নিন</h3>'
+   +'<div class="designGrid">'+btns+'</div>'
+   +'<label>Card Title / শিরোনাম</label><input id="id_title" class="input" value="'+esc(DB.settings.idTitle||"")+'" placeholder="Student Identity Card">'
+   +'<label style="margin-top:10px">নিজের লেখা / Matter যোগ করুন (address, phone, notice — যা খুশি)</label>'
+   +'<textarea id="id_matter" class="input" rows="4" placeholder="যেমন:&#10;Baruipur, South 24 Parganas&#10;Phone: 9062340275&#10;কার্ডটি পেলে মাদ্রাসায় ফেরত দিন">'+esc(DB.settings.idMatter||"")+'</textarea>'
+   +'<label style="margin-top:10px">নিচের লেখা / Footer</label><input id="id_footer" class="input" value="'+esc(DB.settings.idFooter||"")+'" placeholder="✦ Ilm • Iman • Akhlaq ✦">'
+   +'<div style="margin-top:12px"><button class="btn gold" onclick="saveIdMatter()">💾 Design ও লেখা Save করুন</button></div></section><div style="height:16px"></div>';
+}
 function idCardHTML(s){
   if(!s) return '<section class="card">No student. আগে Admission Register থেকে student add করুন।</section>';
-  return `<div class="idCard">
-    <div class="idHead"><b>${esc(DB.settings.name)}</b><small>Student Identity Card ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
+  const d=idDesign();
+  return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
+    <div class="idHead"><b>${esc(DB.settings.name)}</b><small>${esc(DB.settings.idTitle||"Student Identity Card")} ${DB.settings.phone?"• "+esc(DB.settings.phone):""}</small></div>
     <div class="idName">${esc(s.name)}</div>
     <div class="idBody">
       <div class="photo">${s.photo?'<img src="'+s.photo+'" alt="">':"🎓"}</div>
@@ -933,12 +1012,14 @@ function idCardHTML(s){
         <tr><td>Address</td><td>${esc(s.address)}</td></tr>
       </table>
     </div>
-    <div style="text-align:center;padding:0 14px 16px;color:#f5d76e">✦ &nbsp; Ilm • Iman • Akhlaq &nbsp; ✦</div>
+    ${DB.settings.idMatter?'<div class="idMatter">'+esc(DB.settings.idMatter)+'</div>':""}
+    ${DB.settings.address?'<div class="idMatter">'+esc(DB.settings.address)+'</div>':""}
+    <div class="idFoot">${esc(DB.settings.idFooter||"")}</div>
   </div>`;
 }
 function viewIdCard(){
   const s=currentStudent();
-  return pickStudentHTML()+idCardHTML(s)+
+  return pickStudentHTML()+idDesignPickerHTML()+idCardHTML(s)+
   '<div style="text-align:center;margin-top:16px" class="noPrint"><button class="btn gold" onclick="printHTML(idCardHTML(currentStudent()))">🖨️ Print ID Card</button></div>';
 }
 function feesCardHTML(s){
