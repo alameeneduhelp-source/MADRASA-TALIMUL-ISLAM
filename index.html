@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<script>try{if(localStorage.getItem("madrasa_talimul_islam_session_v1"))document.documentElement.classList.add("hasSavedSession");}catch(e){}</script>
 
 <style>
 :root{--emerald:#065f46;--emerald2:#047857;--teal:#0f766e;--gold:#d4af37;--gold2:#f5d76e;--navy:#06281f;--cream:#fff8e7;--ink:#12312a;--muted:#5b7269;--red:#b91c1c;--card:#ffffff;--line:#d9e8df}
@@ -66,6 +67,7 @@ label{font-size:13px;font-weight:700;color:var(--emerald);display:block;margin:0
 .ok{background:#dcfce7;border:1px solid #86efac;color:#14532d;border-radius:12px;padding:10px 12px}
 /* App */
 #app{display:none;position:relative;z-index:1}
+html.hasSavedSession #landing{display:none} /* saved login: reopen straight inside, no login-page flash */
 .shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;bottom:0;width:min(82vw,300px);z-index:10002;transform:translateX(-105%);transition:transform .25s;overflow-y:auto}.side.open{transform:none}.nav{display:grid}.nav button{white-space:normal}}
 #menuBtn{display:none}.sideClose{display:none}
@@ -222,6 +224,7 @@ const FIREBASE_CONFIG_PLACEHOLDER = {
   messagingSenderId: "", appId: ""
 };
 const LS_KEY = "madrasa_talimul_islam_v1";
+const SESSION_KEY = "madrasa_talimul_islam_session_v1";
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 let loginMode = "student";
 let session = null;      // {role:'admin'} or {role:'student', id}
@@ -290,6 +293,44 @@ function statusBadge(student, month){
 }
 
 /* ---------- login ---------- */
+/* Once logged in, the session is saved on this phone: reopening the app
+   goes straight to the dashboard (admin) / My Fees (student) instead of
+   the login page. Logout clears it. A saved session is re-validated
+   against current records on every open, so a deleted student or a
+   changed admin phone cannot stay logged in. No DOB is stored. */
+function saveSession(){
+  try{ localStorage.setItem(SESSION_KEY, JSON.stringify({
+    role:session.role, id:session.id||null, phone:session.phone||"", savedAt:Date.now()
+  })); }catch(e){}
+  document.documentElement.classList.add("hasSavedSession");
+}
+function clearSavedSession(){
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  document.documentElement.classList.remove("hasSavedSession");
+}
+function restoreSession(){
+  let saved=null;
+  try{ saved=JSON.parse(localStorage.getItem(SESSION_KEY)||"null"); }catch(e){}
+  if(saved && saved.role==="admin" &&
+     normPhone(saved.phone)===normPhone(DB.settings.adminPhone)){
+    session={role:"admin",phone:normPhone(saved.phone)};
+    enterApp(); return true;
+  }
+  if(saved && saved.role==="student"){
+    const st=studentById(saved.id);
+    if(st && normPhone(st.phone)===normPhone(saved.phone)){
+      session={role:"student",id:st.id,phone:normPhone(st.phone)};
+      selectedStudentId=st.id;
+      enterApp(); return true;
+    }
+  }
+  /* No session, or it no longer matches a real record: show login page. */
+  clearSavedSession();
+  session=null;
+  document.getElementById("app").style.display="none";
+  document.getElementById("landing").style.display="block";
+  return false;
+}
 function setLoginMode(mode){
   loginMode=mode;
   document.getElementById("tabStudent").className = mode==="student"?"on":"";
@@ -305,18 +346,25 @@ function doLogin(){
   }
   if(loginMode==="admin"){
     if(phone===normPhone(DB.settings.adminPhone) && dob===normDob(DB.settings.adminDob)){
-      session={role:"admin"}; enterApp(); return;
+      session={role:"admin",phone:phone}; saveSession(); enterApp(); return;
     }
     msg.innerHTML='<div class="err">Admin phone / DOB মিলছে না।</div>'; return;
   }
   const st=DB.students.find(s=>normPhone(s.phone)===phone && normDob(s.dob)===dob);
   if(!st){ msg.innerHTML='<div class="err">Student phone / DOB মিলছে না। Admin-এর কাছে check করুন।</div>'; return; }
-  session={role:"student",id:st.id}; selectedStudentId=st.id; enterApp();
+  session={role:"student",id:st.id,phone:phone}; selectedStudentId=st.id; saveSession(); enterApp();
 }
 function logout(){
+  clearSavedSession();
   session=null;
+  selectedStudentId=null;
+  closeSideMenu();
+  document.getElementById("loginPhone").value="";
+  document.getElementById("loginDob").value="";
+  document.getElementById("loginMsg").innerHTML="";
   document.getElementById("app").style.display="none";
   document.getElementById("landing").style.display="block";
+  window.scrollTo(0,0);
 }
 function enterApp(){
   document.getElementById("landing").style.display="none";
@@ -675,7 +723,8 @@ function saveSettings(){
   DB.settings.phone=document.getElementById("s_phone").value.trim();
   DB.settings.address=document.getElementById("s_address").value.trim();
   DB.settings.adminPhone=phone; DB.settings.adminDob=dob;
-  save(); msg.innerHTML='<div class="ok">Settings saved. নতুন admin phone/DOB দিয়ে login হবে।</div>';
+  save();
+  if(session && session.role==="admin"){ session.phone=phone; saveSession(); } msg.innerHTML='<div class="ok">Settings saved. নতুন admin phone/DOB দিয়ে login হবে।</div>';
 }
 function saveFirebase(){
   const txt=document.getElementById("s_firebase").value;
@@ -701,12 +750,17 @@ function importBackup(){
     try{ const data=JSON.parse(r.result);
       if(!data.settings||!Array.isArray(data.students)||!Array.isArray(data.payments)) throw new Error("bad");
       if(!confirm("Import করলে বর্তমান data replace হবে। Continue?")) return;
-      DB=data; if(!DB.master)DB.master=emptyDB().master; save(); render(); alert("Backup imported.");
+      DB=data; if(!DB.master)DB.master=emptyDB().master; save();
+      if(session && ((session.role==="admin" && normPhone(session.phone)!==normPhone(DB.settings.adminPhone)) ||
+                     (session.role==="student" && !studentById(session.id)))){ logout(); }
+      else render();
+      alert("Backup imported.");
     }catch(e){ alert("এই file-টা ঠিক backup নয়।"); }
   };
   r.readAsText(f);
 }
 save();
+restoreSession();
 </script>
 <div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div>
 <button id="installBtn" type="button">📲 Phone-e Install করুন</button>
