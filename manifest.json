@@ -1,1 +1,38 @@
-{"background_color":"#04241c","categories":["education","productivity"],"description":"Admission Register, Fees, ID Card, Reminder and Fees Card for Madrasa Talimul Islam Welfare Trust.","dir":"ltr","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icons/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icons/icon-maskable-512.png","type":"image/png"}],"id":"./index.html","lang":"en","name":"MADRASA TALIMUL ISLAM WELFARE TRUST","orientation":"portrait-primary","scope":"./","short_name":"Madrasa Talimul","start_url":"./index.html","theme_color":"#065f46"}
+{
+  "name": "Madrasa Talimul Islam",
+  "short_name": "Madrasa Talimul Islam",
+  "description": "Admission Register, Fees, ID Card, Reminder and Fees Card for Madrasa Talimul Islam Welfare Trust.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "ltr",
+  "lang": "en",
+  "background_color": "#04241c",
+  "theme_color": "#065f46",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

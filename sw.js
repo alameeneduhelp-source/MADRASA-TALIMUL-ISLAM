@@ -6,7 +6,7 @@
    phone picks up the new version automatically. */
 "use strict";
 
-const CACHE_VERSION = "mti-v24-2027-01-02-id-premium-emerald-gold";
+const CACHE_VERSION = "mti-v26-2027-01-02-islamic-id-card";
 const CACHE_NAME = "madrasa-talimul-islam-" + CACHE_VERSION;
 
 const PRECACHE = [
@@ -16,7 +16,8 @@ const PRECACHE = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png"
+  "./icons/apple-touch-icon.png",
+  "./icons/favicon-32.png"
 ];
 
 self.addEventListener("install", (event) => {

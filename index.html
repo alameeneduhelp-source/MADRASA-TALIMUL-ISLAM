@@ -8,11 +8,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Madrasa Talimul">
+<meta name="apple-mobile-web-app-title" content="Madrasa Talimul Islam">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <script>try{if(localStorage.getItem("madrasa_talimul_islam_session_v1"))document.documentElement.classList.add("hasSavedSession");}catch(e){}</script>
+<script>window.__mtiInstallPrompt=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mtiInstallPrompt=e;});</script>
 
 <style>
 :root{--emerald:#065f46;--emerald2:#047857;--teal:#0f766e;--gold:#d4af37;--gold2:#f5d76e;--navy:#06281f;--cream:#fff8e7;--ink:#12312a;--muted:#5b7269;--red:#b91c1c;--card:#ffffff;--line:#d9e8df}
@@ -161,23 +162,16 @@ tr:hover td{background:#f4fbf6}
 }
 #printArea{display:none}
 
-/* PWA install */
-#installBtn{position:fixed;right:12px;top:10px;z-index:10000;display:none;align-items:center;gap:8px;background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;border:2px solid #fff3c4;border-radius:999px;padding:14px 22px;font:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.45);animation:installPulse 2s infinite}
-#installBtn.show{display:inline-flex}
-@keyframes installPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-#installHelp{display:none;position:fixed;inset:0;z-index:10001;background:rgba(2,20,15,.72);place-items:center;padding:18px}
-#installHelp.show{display:grid}
-#installHelp .box{background:#fffdf4;border:2px solid #d4af37;border-radius:20px;max-width:420px;width:100%;padding:22px;color:#12312a;box-shadow:0 24px 50px rgba(0,0,0,.5)}
-#installHelp h3{margin:0 0 10px;color:#065f46}
-#installHelp ol{margin:0 0 16px;padding-left:22px;line-height:1.8}
-@media print{#installBtn,#installHelp{display:none!important}}
+/* PWA install: single top button only */
+#installBtn[hidden]{display:none!important}
+@media print{#installBtn{display:none!important}}
 
 .topActions{position:sticky;top:0;z-index:9998;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px;background:linear-gradient(90deg,#04241c,#065f46,#04241c);border-bottom:3px solid #d4af37;margin:-18px -18px 16px}
 .topActions button{font:inherit;font-weight:900;font-size:18px;padding:14px 26px;border-radius:999px;cursor:pointer;border:2px solid #fff3c4}
 .topLoginBtn{background:linear-gradient(180deg,#10b981,#065f46);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 .topInstallBtn{background:linear-gradient(180deg,#f5d76e,#c99a1f);color:#2b2100;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 .loginCard{border:3px solid #d4af37!important;box-shadow:0 20px 45px rgba(0,0,0,.45)!important}
-@media(max-width:620px){.topActions button{font-size:16px;padding:12px 18px;flex:1}#installBtn{top:auto;bottom:16px}}
+@media(max-width:620px){.topActions button{font-size:16px;padding:12px 18px;flex:1}}
 @media print{.topActions{display:none!important}}
 
 /* CR80 portrait ID card: 54mm x 85.6mm exact, not squashed */
@@ -361,13 +355,65 @@ tr:hover td{background:#f4fbf6}
  #printArea .idCard *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
 
+
+/* ===== Islamic ID card enhancement (mihrab, arabesque, crescent, mosque) ===== */
+.idCard{position:relative}
+.idCard:before{content:"";position:absolute;inset:.28em;border:.07em solid var(--idaccent,#d4af37);
+ border-radius:.95em;pointer-events:none;z-index:6;opacity:.85}
+.idCard:after{content:"✦";position:absolute;left:50%;bottom:.18em;transform:translateX(-50%);
+ color:var(--idlabel,#f5d76e);font-size:.72em;z-index:7;pointer-events:none;text-shadow:0 .05em .12em rgba(0,0,0,.5)}
+.idHeadPremium{
+ background:
+  radial-gradient(circle at 50% -12%,rgba(245,215,110,.38),transparent 46%),
+  repeating-conic-gradient(from 22.5deg at 50% 50%,rgba(245,215,110,.10) 0 6deg,transparent 6deg 45deg),
+  var(--idbg);
+ background-size:auto,3.4em 3.4em,auto;
+ padding:.42em .72em .78em}
+.idHeadPremium:before{inset:.3em .46em auto;height:5.15em;border-width:.13em;
+ box-shadow:inset 0 0 0 .07em rgba(255,255,255,.35),inset 0 0 0 .16em var(--idaccent,#d4af37)}
+.idHeadPremium:after{opacity:.22;
+ background:
+  radial-gradient(circle at 10% 22%,#f5d76e 0 .07em,transparent .1em),
+  radial-gradient(circle at 90% 22%,#f5d76e 0 .07em,transparent .1em),
+  radial-gradient(circle at 18% 62%,#fff 0 .05em,transparent .08em),
+  radial-gradient(circle at 82% 62%,#fff 0 .05em,transparent .08em),
+  repeating-linear-gradient(45deg,transparent 0 .62em,rgba(245,215,110,.13) .62em .68em,transparent .68em 1.3em),
+  repeating-linear-gradient(-45deg,transparent 0 .62em,rgba(245,215,110,.13) .62em .68em,transparent .68em 1.3em)}
+.idBismillah{position:relative;z-index:2;font-size:.78em;line-height:1.25;font-weight:700;
+ color:var(--idlabel,#f5d76e);letter-spacing:.01em;text-shadow:0 .06em .14em rgba(0,0,0,.45);
+ white-space:nowrap;overflow:hidden}
+.idBismillah .cres{font-size:.92em}
+.idCorner{font-size:1.18em;color:var(--idlabel,#f5d76e);text-shadow:0 .06em .14em rgba(0,0,0,.45)}
+.idMedallion{width:2.88em;height:2.88em;margin:.08em auto .28em;
+ box-shadow:0 0 0 .09em rgba(255,255,255,.92),0 0 0 .18em var(--idaccent,#d4af37),0 0 0 .24em rgba(245,215,110,.45),0 .35em .7em rgba(0,0,0,.35)}
+.idMosque{position:absolute;bottom:.28em;width:4.6em;height:2.5em;z-index:1;opacity:.5;pointer-events:none}
+.idMosque.l{left:.18em}.idMosque.r{right:.18em;transform:scaleX(-1)}
+.idMosque path,.idMosque rect{fill:var(--idlabel,#f5d76e)}
+.idMid{background:
+ radial-gradient(circle at 50% 0%,rgba(212,175,55,.20),transparent 55%),
+ repeating-conic-gradient(from 22.5deg at 50% 50%,rgba(6,95,70,.045) 0 6deg,transparent 6deg 45deg);
+ background-size:auto,3.2em 3.2em}
+.idPhotoWrap{width:4.95em;height:5.62em;padding:.17em;
+ border-radius:50% 50% .9em .9em/26% 26% .9em .9em;
+ box-shadow:0 .45em .9em rgba(0,0,0,.28),inset 0 0 0 .07em rgba(255,255,255,.75)}
+.idPhotoInner{border-radius:50% 50% .74em .74em/24% 24% .74em .74em}
+.idRibbon{background:
+ repeating-linear-gradient(45deg,transparent 0 .7em,rgba(245,215,110,.14) .7em .76em,transparent .76em 1.45em),
+ var(--idbg)}
+.idField .lb:before{content:"◆ ";color:var(--idaccent,#d4af37);font-size:.82em}
+.idFootPremium{
+ background:
+  repeating-conic-gradient(from 22.5deg at 50% 50%,rgba(245,215,110,.10) 0 6deg,transparent 6deg 45deg),
+  var(--idbg);
+ background-size:3.4em 3.4em,auto;padding-bottom:.62em}
+.idFootPremium .orn{font-size:.86em;letter-spacing:.18em}
 </style>
 </head>
 <body>
 
 <!-- ============ OUTSIDE / LANDING ============ -->
 <div id="landing" class="wrap">
-  <div class="topActions"><button class="topLoginBtn" type="button" onclick="document.querySelector('.loginCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){document.getElementById('loginPhone').focus()},400)">🔐 Login</button><button class="topInstallBtn" type="button" onclick="document.getElementById('installBtn').click()">📲 Phone-e Install করুন</button></div>
+  <div class="topActions"><button class="topLoginBtn" type="button" onclick="document.querySelector('.loginCard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){document.getElementById('loginPhone').focus()},400)">🔐 Login</button><button id="installBtn" class="topInstallBtn" type="button">📲 Install</button></div>
   <div class="topbar">
     <div class="logo" id="landingLogo">MADRASA<br>TALIMUL<br>ISLAM</div>
     <div>
@@ -1935,8 +1981,11 @@ function idCardHTML(s){
     +'<path d="M0,6 C70,18 130,18 162,11 C194,4 254,4 324,15 L324,16 L0,16 Z" fill="#fffdf4" opacity=".92"/></svg>';
   return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
     <div class="idHeadPremium">
-      <span class="idCorner l">❧</span><span class="idCorner r">❧</span>
+      <span class="idCorner l">☾</span><span class="idCorner r">☽</span>
+      <div class="idBismillah"><span class="cres">☪</span> بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ <span class="cres">☪</span></div>
+      <svg class="idMosque l" viewBox="0 0 100 54" aria-hidden="true"><path d="M18 54 V34 Q18 22 34 18 Q38 8 50 4 Q62 8 66 18 Q82 22 82 34 V54 Z"/><rect x="6" y="22" width="6" height="32"/><path d="M3 22 Q9 10 15 22 Z"/><rect x="88" y="22" width="6" height="32"/><path d="M85 22 Q91 10 97 22 Z"/><rect x="48.6" y="0" width="2.8" height="7"/></svg>
       <div class="idMedallion">${DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="Madrasa logo">':'<div class="ini">'+esc(initials(instName,3)||"M")+'<small>✦ 🕌 ✦</small></div>'}</div>
+      <svg class="idMosque r" viewBox="0 0 100 54" aria-hidden="true"><path d="M18 54 V34 Q18 22 34 18 Q38 8 50 4 Q62 8 66 18 Q82 22 82 34 V54 Z"/><rect x="6" y="22" width="6" height="32"/><path d="M3 22 Q9 10 15 22 Z"/><rect x="88" y="22" width="6" height="32"/><path d="M85 22 Q91 10 97 22 Z"/><rect x="48.6" y="0" width="2.8" height="7"/></svg>
       <div class="idInstName" style="font-size:${instSize}em">${esc(instName)}</div>
       ${DB.settings.address?'<div class="idInstAddr"><span class="pin">📍</span> '+esc(DB.settings.address)+'</div>':""}
       <div class="idInstPhone"><span class="ph">📞</span> ${esc(institutionPhone()||"—")} <span class="ttl">• ${esc(DB.settings.idTitle||"Student Identity Card")}</span></div>
@@ -1956,7 +2005,7 @@ function idCardHTML(s){
       ${(DB.settings.idMiddle||DB.settings.idMatter)?'<div class="idMidText">'+esc(DB.settings.idMiddle||DB.settings.idMatter)+'</div>':""}
     </div>
     <div class="idFootPremium">
-      <div class="orn">✦ ❦ ✦</div>
+      <div class="orn">☾ ✦ ❦ ✦ ☽</div>
       <div class="idFootRow">
         <div class="idFootText">${esc(DB.settings.idFooter||"✦ Ilm • Iman • Akhlaq ✦")}</div>
         ${(signProf.sign||signProf.name)?'<div class="idSignBox'+(signProf.sign?" hasSign":"")+'">'+(signProf.sign?'<img src="'+signProf.sign+'" alt="'+esc(signProf.title)+' sign">':"")+'<div class="idSignLine">'+esc(signProf.name)+'</div><div class="idSignLabel">'+esc(signProf.label)+'</div></div>':""}
@@ -2228,47 +2277,34 @@ initFirebaseSync();
 setTimeout(function(){ autoRecoverFromPhone("open-delayed"); },4000);
 </script>
 <div style="position:fixed;right:6px;bottom:4px;font-size:9px;opacity:.75;z-index:9999;text-align:right">App Developed by Mahamudul Hasan Asif<br>Founder and Director: Mahamudul Hasan Asif</div>
-<button id="installBtn" type="button">📲 Phone-e Install করুন</button>
-<div id="installHelp" role="dialog" aria-modal="true">
-  <div class="box">
-    <h3>📲 Phone-e Install করুন</h3>
-    <ol>
-      <li>Browser-এর <b>Share</b> (⬆️) button-e tap করুন</li>
-      <li><b>Add to Home Screen</b> select করুন</li>
-      <li><b>Add</b> tap করুন — app phone-e install হয়ে যাবে</li>
-    </ol>
-    <button class="btn gold" style="width:100%" onclick="document.getElementById('installHelp').classList.remove('show')">ঠিক আছে</button>
-  </div>
-</div>
 <script>
 (function(){
   "use strict";
   var btn=document.getElementById("installBtn");
-  var deferredPrompt=null;
+  var deferredPrompt=window.__mtiInstallPrompt||null;
+  var installWanted=false;
   var standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-
-  /* ---- Direct install ---- */
+  function hideInstall(){ if(btn) btn.hidden=true; }
+  function showInstall(){ if(btn&&!standalone) btn.hidden=false; }
+  function directInstall(){
+    if(!deferredPrompt){ installWanted=true; return; }
+    var promptEvent=deferredPrompt;
+    deferredPrompt=null; window.__mtiInstallPrompt=null; installWanted=false;
+    promptEvent.prompt();
+    if(promptEvent.userChoice) promptEvent.userChoice.then(function(choice){
+      if(choice&&choice.outcome==="accepted") hideInstall();
+    }).catch(function(){});
+  }
+  if(standalone) hideInstall(); else showInstall();
   window.addEventListener("beforeinstallprompt",function(e){
     e.preventDefault();
-    deferredPrompt=e;
-    if(!standalone) btn.classList.add("show");
+    deferredPrompt=e; window.__mtiInstallPrompt=e;
+    showInstall();
+    if(installWanted) directInstall();
   });
-  if(!standalone) btn.classList.add("show"); /* always visible at top until installed */
-  btn.addEventListener("click",function(){
-    if(deferredPrompt){
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then(function(choice){
-        if(choice&&choice.outcome==="accepted") btn.classList.remove("show");
-        deferredPrompt=null;
-      });
-    }else{
-      document.getElementById("installHelp").classList.add("show");
-    }
-  });
+  if(btn) btn.addEventListener("click",directInstall);
   window.addEventListener("appinstalled",function(){
-    btn.classList.remove("show");
-    deferredPrompt=null;
+    hideInstall(); deferredPrompt=null; window.__mtiInstallPrompt=null; installWanted=false;
   });
 
   /* ---- Auto update: every deploy reaches every phone ---- */
