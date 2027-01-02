@@ -274,6 +274,93 @@ tr:hover td{background:#f4fbf6}
 @media print{*,*::before,*::after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}
 #printArea,#printArea *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 #printArea .idCard{background:var(--idbg)!important}}
+
+/* ===== Premium emerald-gold ID card (reference style, Madrasa data only) =====
+   Sizes in em: preview font-size 16px at 324px wide; print 10.08px at 54mm,
+   so the whole card scales exactly to CR80 54x85.6mm. */
+.idCard{font-size:16px;background:linear-gradient(180deg,#fffdf4,#fdf6df 70%,#f7ecc8)!important;
+ border:.22em solid var(--idaccent,#d4af37);border-radius:1.25em;color:#12312a;
+ box-shadow:0 1.6em 2.8em rgba(0,0,0,.42),inset 0 0 0 .09em rgba(255,255,255,.85),inset 0 0 0 .16em var(--idaccent,#d4af37)}
+.idHeadPremium{position:relative;flex:none;text-align:center;color:var(--idtext,#fff);
+ background:var(--idbg);padding:.55em .72em .8em;overflow:hidden;
+ border-bottom:.14em solid var(--idaccent,#d4af37)}
+.idHeadPremium:before{content:"";position:absolute;inset:.34em .5em auto;height:4.6em;
+ border:.11em solid var(--idaccent,#d4af37);border-bottom:0;
+ border-radius:50% 50% 0 0/100% 100% 0 0;opacity:.95;pointer-events:none}
+.idHeadPremium:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+ background:radial-gradient(circle at 12% 18%,#fff 0 .09em,transparent .11em),
+ radial-gradient(circle at 88% 18%,#fff 0 .09em,transparent .11em),
+ radial-gradient(circle at 50% 0%,#fff 0 .09em,transparent .11em)}
+.idCorner{position:absolute;top:.28em;font-size:1.05em;color:var(--idaccent,#d4af37);line-height:1;z-index:2}
+.idCorner.l{left:.45em}.idCorner.r{right:.45em;transform:scaleX(-1)}
+.idMedallion{position:relative;z-index:2;width:3.2em;height:3.2em;margin:.12em auto .34em;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ffffff,#fdf3cf 68%,#ecd27c);
+ border:.17em solid var(--idaccent,#d4af37);
+ box-shadow:0 0 0 .1em rgba(255,255,255,.9),0 0 0 .2em var(--idaccent,#d4af37),0 .35em .7em rgba(0,0,0,.35);
+ display:grid;place-items:center;overflow:hidden;color:#065f46}
+.idMedallion img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.idMedallion .ini{font-weight:900;font-size:.92em;letter-spacing:.06em;line-height:1.05;text-align:center}
+.idMedallion .ini small{display:block;font-size:.62em;color:#9a7b12;margin-top:.12em}
+.idInstName{position:relative;z-index:2;font-weight:900;letter-spacing:.02em;line-height:1.12;
+ text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ text-shadow:0 .08em .18em rgba(0,0,0,.45)}
+.idInstName .goldLine{color:var(--idlabel,#f5d76e)}
+.idInstAddr{position:relative;z-index:2;margin-top:.3em;font-size:.68em;font-weight:700;line-height:1.32;
+ color:var(--idsub,#d9f5e7);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idInstAddr .pin,.idInstPhone .ph{color:var(--idlabel,#f5d76e)}
+.idInstPhone{position:relative;z-index:2;margin-top:.22em;font-size:.82em;font-weight:900;letter-spacing:.04em;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idInstPhone .ttl{font-size:.78em;font-weight:800;color:var(--idsub,#d9f5e7);letter-spacing:.02em}
+.idUpperLine{position:relative;z-index:2;margin-top:.3em;font-size:.66em;font-weight:800;color:var(--idlabel,#f5d76e);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idWave{flex:none;display:block;width:100%;height:.85em;margin-top:-.82em;position:relative;z-index:3}
+.idMid{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:.18em .72em 0;
+ background:radial-gradient(circle at 50% 0%,rgba(212,175,55,.18),transparent 55%)}
+.idPhotoWrap{flex:none;width:5.05em;height:5.95em;border-radius:.85em;padding:.16em;
+ background:linear-gradient(160deg,var(--idaccent,#d4af37),#fff3c4 45%,var(--idaccent,#d4af37));
+ box-shadow:0 .45em .9em rgba(0,0,0,.28)}
+.idPhotoInner{width:100%;height:100%;border-radius:.68em;overflow:hidden;border:.14em solid #065f46;
+ background:linear-gradient(180deg,#ffffff,#eafff3);display:grid;place-items:center;color:#065f46}
+.idPhotoInner img{width:100%;height:100%;object-fit:cover}
+.idPhotoInner .phIni{font-size:1.9em;font-weight:900;letter-spacing:.05em;text-align:center;line-height:1.1}
+.idPhotoInner .phIni small{display:block;font-size:.42em;color:#9a7b12;margin-top:.25em}
+.idRibbon{flex:none;position:relative;z-index:4;margin-top:-.62em;max-width:100%;
+ display:flex;align-items:center;gap:.45em;padding:.34em 1em .4em;color:var(--idtext,#fff);
+ background:var(--idbg);border:.13em solid var(--idaccent,#d4af37);
+ border-radius:.35em 1.1em .35em 1.1em/ .35em .9em .35em .9em;
+ box-shadow:0 .4em .8em rgba(0,0,0,.3),inset 0 .08em 0 rgba(255,255,255,.45)}
+.idRibbon .leaf{color:var(--idlabel,#f5d76e);font-size:.95em;flex:none}
+.idRibbon .nm{font-weight:900;line-height:1.12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ text-shadow:0 .07em .16em rgba(0,0,0,.4)}
+.idData{flex:none;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.22em .85em;margin-top:.55em}
+.idField{min-width:0;border-bottom:.07em dotted rgba(154,123,18,.55);padding-bottom:.16em}
+.idField.full{grid-column:1/-1}
+.idField .lb{display:block;font-size:.56em;font-weight:900;letter-spacing:.09em;text-transform:uppercase;
+ color:#8a6d0f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.idField .vl{display:block;font-size:.72em;font-weight:800;color:#12312a;line-height:1.18;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idField.full .vl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idMidText{flex:none;margin-top:.45em;text-align:center;font-size:.62em;font-weight:700;color:#065f46;line-height:1.35;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idFootPremium{flex:none;position:relative;margin-top:auto;color:var(--idtext,#fff);background:var(--idbg);
+ border-top:.14em solid var(--idaccent,#d4af37);border-radius:50% 50% 0 0/.95em .95em 0 0;
+ padding:.55em .8em .5em;box-shadow:0 -.35em .8em rgba(0,0,0,.18)}
+.idFootPremium .orn{text-align:center;color:var(--idlabel,#f5d76e);font-size:.8em;line-height:1;margin-bottom:.18em}
+.idFootRow{display:flex;align-items:flex-end;gap:.6em}
+.idFootText{flex:1;min-width:0;font-size:.64em;font-weight:800;line-height:1.35;color:var(--idsub,#d9f5e7);
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idFootPremium .idSignBox{width:7.6em;flex:none;color:var(--idtext,#fff);text-align:center}
+.idFootPremium .idSignBox img{max-width:7em;max-height:1.6em;margin:0 auto .1em}
+.idFootPremium .idSignLine{margin-top:.9em;border-top:.12em solid var(--idaccent,#d4af37);
+ padding-top:.16em;font-size:.7em;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idFootPremium .idSignBox.hasSign .idSignLine{margin-top:.08em}
+.idFootPremium .idSignLabel{font-size:.58em;font-weight:800;color:var(--idsub,#d9f5e7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media print{
+ #printArea .idCard{font-size:10.08px;width:54mm;height:85.6mm;max-width:54mm;max-height:85.6mm;
+  border-radius:3.2mm;border-width:.6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printArea .idCard *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+
 </style>
 </head>
 <body>
@@ -1812,7 +1899,7 @@ function idDesignPickerHTML(){
     return '<option value="'+m+'"'+(m===mode?" selected":"")+'>'+esc(ID_SIGN_PROFILES[m].title)+'</option>';
   }).join("");
   return '<section class="card noPrint"><h3>🎨 ID Card Design — 30টা design থেকে বেছে নিন</h3>'
-   +'<p class="muted">Upper, middle ও footer — তিন জায়গাতেই curved রঙিন band থাকবে, design অনুযায়ী রঙ বদলাবে।</p>'
+   +'<p class="muted">Premium emerald-gold arch design — design বদলালে header, name ribbon ও footer-এর রঙ বদলাবে, layout একই সুন্দর থাকবে।</p>'
    +'<div class="designGrid">'+btns+'</div>'
    +'<h3 style="margin-top:16px">✍️ ID Card-এর ভিতরে কী লিখবেন</h3>'
    +'<label>Card Title / শিরোনাম</label><input id="id_title" class="input" value="'+esc(DB.settings.idTitle||"")+'" placeholder="Student Identity Card">'
@@ -1833,30 +1920,47 @@ function idDesignPickerHTML(){
 function idCardHTML(s){
   if(!s) return '<section class="card">No student. আগে Admission Register থেকে student add করুন।</section>';
   const d=idDesign();
-  const designIndex=Math.max(0,Math.min(29,parseInt(DB.settings.idDesign,10)||0));
-  const bandText=(designIndex>=6&&designIndex<=8)?"#ffffff":"#12312a"; /* light-bg designs have dark accents */
   const signProf=footerSignProfile();
-  return `<div class="idCard" style="background:${d[1]};--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]};--idbandText:${bandText}">
-    <div class="idHead">${DB.settings.logo?'<img class="idLogo" src="'+DB.settings.logo+'" alt="Logo">':""}<b>${esc(DB.settings.name)}</b>${DB.settings.address?'<small class="idTopLine">📍 '+esc(DB.settings.address)+'</small>':""}<small class="idTopLine">📞 ${esc(institutionPhone())} • ${esc(DB.settings.idTitle||"Student Identity Card")}</small></div>
-    ${DB.settings.idUpper?'<div class="idUpper">'+esc(DB.settings.idUpper)+'</div>':""}
-    <div class="idName">${esc(s.name)}</div>
-    <div class="idBody">
-      <div class="photo">${s.photo?'<img src="'+s.photo+'" alt="">':"🎓"}</div>
-      <table>
-        <tr><td>Course</td><td>${esc(s.course)}</td></tr>
-        <tr><td>Class</td><td>${esc(s.cls)}${s.year?" • "+esc(s.year):""}</td></tr>${s.subject?'<tr><td>Subject</td><td>'+esc(s.subject)+'</td></tr>':""}
-        <tr><td>Guardian</td><td>${esc(s.guardian)}</td></tr>
-        <tr><td>Phone</td><td>${esc(s.phone)}</td></tr>
-        <tr><td>Date of Birth</td><td>${dobDisplay(s.dob)}</td></tr>
-        <tr><td>Blood Group</td><td>${esc(s.bloodGroup||"—")}</td></tr>
-        <tr><td>Admission</td><td>${esc(s.admissionDate)}</td></tr>
-        <tr><td>Address</td><td>${esc(s.address||"—")}</td></tr>
-      </table>
+  const instName=String(DB.settings.name||"MADRASA TALIMUL ISLAM WELFARE TRUST");
+  const initials=function(t,n){ return String(t||"").trim().split(/\s+/).filter(Boolean).slice(0,n||3).map(function(w){return w[0].toUpperCase();}).join(""); };
+  /* Fit long names on ONE line inside CR80 instead of truncating badly. */
+  const fit=function(len,steps){ for(let i=0;i<steps.length;i++){ if(len<=steps[i][0]) return steps[i][1]; } return steps[steps.length-1][1]; };
+  const instSize=fit(instName.length,[[20,1.22],[26,1.08],[32,.95],[38,.84],[46,.74],[999,.66]]);
+  const stuSize=fit(String(s.name||"").length,[[14,1.18],[20,1.02],[26,.9],[999,.8]]);
+  const field=function(label,value,full){
+    return '<div class="idField'+(full?" full":"")+'"><span class="lb">'+label+'</span><span class="vl">'+esc(value==null||value===""?"—":value)+'</span></div>';
+  };
+  const wave='<svg class="idWave" viewBox="0 0 324 16" preserveAspectRatio="none" aria-hidden="true">'
+    +'<path d="M0,2 C70,16 130,16 162,8 C194,0 254,0 324,12 L324,16 L0,16 Z" fill="'+d[2]+'"/>'
+    +'<path d="M0,6 C70,18 130,18 162,11 C194,4 254,4 324,15 L324,16 L0,16 Z" fill="#fffdf4" opacity=".92"/></svg>';
+  return `<div class="idCard" style="--idbg:${d[1]};--idaccent:${d[2]};--idtext:${d[3]};--idsub:${d[4]};--idlabel:${d[5]}">
+    <div class="idHeadPremium">
+      <span class="idCorner l">❧</span><span class="idCorner r">❧</span>
+      <div class="idMedallion">${DB.settings.logo?'<img src="'+DB.settings.logo+'" alt="Madrasa logo">':'<div class="ini">'+esc(initials(instName,3)||"M")+'<small>✦ 🕌 ✦</small></div>'}</div>
+      <div class="idInstName" style="font-size:${instSize}em">${esc(instName)}</div>
+      ${DB.settings.address?'<div class="idInstAddr"><span class="pin">📍</span> '+esc(DB.settings.address)+'</div>':""}
+      <div class="idInstPhone"><span class="ph">📞</span> ${esc(institutionPhone()||"—")} <span class="ttl">• ${esc(DB.settings.idTitle||"Student Identity Card")}</span></div>
+      ${DB.settings.idUpper?'<div class="idUpperLine">'+esc(String(DB.settings.idUpper).split("\n")[0])+'</div>':""}
     </div>
-    ${(DB.settings.idMiddle||DB.settings.idMatter)?'<div class="idMiddle">'+esc(DB.settings.idMiddle||DB.settings.idMatter)+'</div>':""}
-    <div class="idFooterCurve">
-      ${(signProf.sign||signProf.name)?'<div class="idSignRow"><div class="idSignBox'+(signProf.sign?" hasSign":"")+'">'+(signProf.sign?'<img src="'+signProf.sign+'" alt="'+esc(signProf.title)+' sign">':"")+'<div class="idSignLine">'+esc(signProf.name)+'</div><div class="idSignLabel">'+esc(signProf.label)+'</div></div></div>':""}
-      <div class="idFoot">${esc(DB.settings.idFooter||"")}</div>
+    ${wave}
+    <div class="idMid">
+      <div class="idPhotoWrap"><div class="idPhotoInner">${s.photo?'<img src="'+s.photo+'" alt="">':'<div class="phIni">'+esc(initials(s.name,2)||"🎓")+'<small>✦ ✦ ✦</small></div>'}</div></div>
+      <div class="idRibbon"><span class="leaf">❧</span><span class="nm" style="font-size:${stuSize}em">${esc(s.name)}</span><span class="leaf">❧</span></div>
+      <div class="idData">
+        ${field("Course",s.course)}${field("Class",String(s.cls||"")+(s.year?" • "+s.year:""))}
+        ${s.subject?field("Subject",s.subject):field("Subject","—")}${field("Blood Group",s.bloodGroup)}
+        ${field("Guardian",s.guardian)}${field("Phone",s.phone)}
+        ${field("Date of Birth",dobDisplay(s.dob))}${field("Admission",s.admissionDate)}
+        ${field("Student Address",s.address,true)}
+      </div>
+      ${(DB.settings.idMiddle||DB.settings.idMatter)?'<div class="idMidText">'+esc(DB.settings.idMiddle||DB.settings.idMatter)+'</div>':""}
+    </div>
+    <div class="idFootPremium">
+      <div class="orn">✦ ❦ ✦</div>
+      <div class="idFootRow">
+        <div class="idFootText">${esc(DB.settings.idFooter||"✦ Ilm • Iman • Akhlaq ✦")}</div>
+        ${(signProf.sign||signProf.name)?'<div class="idSignBox'+(signProf.sign?" hasSign":"")+'">'+(signProf.sign?'<img src="'+signProf.sign+'" alt="'+esc(signProf.title)+' sign">':"")+'<div class="idSignLine">'+esc(signProf.name)+'</div><div class="idSignLabel">'+esc(signProf.label)+'</div></div>':""}
+      </div>
     </div>
   </div>`;
 }
